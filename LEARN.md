@@ -222,6 +222,18 @@ These happened while building this tool. Each one is an interview story.
    checked it. It was fixed and verified before publishing. The tool's whole point
    applies to its own docs too.
 
+9. **Read the existing CI before proposing new CI.** Midnight's docs already
+   compile samples (with a SHA-256-verified installer and a toolchain pinned from
+   `support-matrix.json`) and keep `known-failures.json`, where every exception has
+   a reason and a removal condition. 8 of the 9 "stale" samples were listed there.
+   The genuinely new finding was narrower: their link check runs only on *changed*
+   files, so links broken by a moved *target* slip through. **Know what's already
+   covered, then contribute the gap.**
+10. **Fix the cause, not only the symptom.** The broken links were valid in the source
+   repo and broke only when the sync copied them into a different folder layout.
+   Editing the pages alone would have been undone by the next sync, so the fix
+   (#1753) also patches the sync step.
+
 ---
 
 ## 4. Exercises
@@ -254,10 +266,10 @@ Do them in order. Each builds on the last. Run `npm test` after every change.
 > built a zero-dependency CLI and GitHub Action that checks every machine-verifiable
 > claim in a docs site against its source of truth: the npm registry for package
 > names and versions, the filesystem for links, and the real compiler for code
-> samples. Running it on the current Midnight docs found links broken by a
-> reorganisation, nine Compact samples the current compiler rejects, and SDK version
-> pins a major release behind. On an older snapshot it caught a package name that
-> never existed on npm. The hardest part wasn't detection, it was avoiding false positives:
+> samples. On the Midnight docs it found links that the automated release sync had
+> silently broken. Their link check only looks at files a PR changes, so a link whose
+> *target* moved never gets re-checked. I traced it to the sync script and fixed both
+> the pages and the script (midnight-docs #1753). The hardest part wasn't detection, it was avoiding false positives:
 > historical release notes, private workspace packages, intentionally failing samples,
 > and an outdated local compiler all looked like bugs. I solved each with explicit,
 > documented config instead of hidden heuristics, because a docs linter

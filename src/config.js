@@ -22,7 +22,9 @@ export const DEFAULTS = {
 export async function loadConfig(configPath, overrides = {}) {
   let fileConfig = {};
   try {
-    fileConfig = JSON.parse(await readFile(configPath, 'utf8'));
+    const text = await readFile(configPath, 'utf8');
+    // An empty file (or /dev/null) means "no settings", not "broken JSON".
+    fileConfig = text.trim() ? JSON.parse(text) : {};
   } catch (err) {
     if (err.code !== 'ENOENT') throw new Error(`could not read ${configPath}: ${err.message}`);
   }
