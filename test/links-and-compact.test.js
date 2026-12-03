@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findDocFiles, loadDocs } from '../src/scan.js';
-import { checkLinks } from '../src/checks/links.js';
+import { findDocFiles, loadDocs, parseMarkdown } from '../src/scan.js';
+import { checkLinks, extractLinks } from '../src/checks/links.js';
 import { extractContracts, summarizeCompilerError } from '../src/checks/compact.js';
 import { formatAnnotations } from '../src/report.js';
 
@@ -13,6 +13,11 @@ test('only the genuinely broken relative link is reported', async () => {
   assert.equal(findings.length, 1);
   assert.match(findings[0].message, /nope\.mdx#intro/);
   assert.equal(findings[0].line, 3);
+});
+
+test('links inside double-backtick inline code are ignored (CommonMark code spans)', () => {
+  const doc = { file: 'x.md', ...parseMarkdown('Example: `` `[x](./ghost.md)` `` and a [real](./real.md) link.') };
+  assert.deepEqual(extractLinks(doc).map((l) => l.target), ['./real.md']);
 });
 
 test('compact: blocks marked docs-drift-ignore are not compiled', () => {

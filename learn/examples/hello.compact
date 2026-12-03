@@ -1,0 +1,9 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+export ledger message: Opaque<"string">;
+
+export circuit storeMessage(newMessage: Opaque<"string">): [] {
+  message = disclose(newMessage);
+}

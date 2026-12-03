@@ -15,7 +15,10 @@ import path from 'node:path';
 
 // [text](target "optional title"). The text part allows one level of nested brackets.
 const LINK = /\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
-const INLINE_CODE = /`+[^`]*`+/g;
+// An inline code span opened by N backticks is closed only by exactly N backticks
+// (CommonMark). So `` `[x](./a.md)` `` is one span. The \1 means "the same run of
+// backticks as the opener", and the (?<!`)…(?!`) parts stop a longer run from matching.
+const INLINE_CODE = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g;
 
 const exists = (p) => access(p).then(() => true, () => false);
 
