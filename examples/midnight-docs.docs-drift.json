@@ -1,0 +1,11 @@
+{
+  "include": ["docs", "sdks", "academy"],
+  "exclude": ["node_modules", ".git", "build", ".docusaurus", "_*", "docs/relnotes", "api-reference"],
+  "packageScopes": ["@midnight-ntwrk", "@midnightntwrk"],
+  "renames": {
+    "@midnight-ntwrk/wallet-sdk-": "@midnightntwrk/wallet-sdk-"
+  },
+  "ignorePackages": ["@midnight-ntwrk/example-*"],
+  "checks": ["packages", "links"],
+  "failOn": "error"
+}

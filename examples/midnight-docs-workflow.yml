@@ -1,0 +1,34 @@
+# Example workflow for a docs repo such as midnightntwrk/midnight-docs.
+# Copy to .github/workflows/docs-drift.yml and copy
+# examples/midnight-docs.docs-drift.json to .docs-drift.json at the repo root.
+name: Docs drift
+
+on:
+  pull_request:
+    paths: ['**/*.md', '**/*.mdx', '.docs-drift.json']
+  schedule:
+    - cron: '0 6 * * 1' # every Monday 06:00 UTC: catches drift caused by *new releases*, not just new edits
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  fast:
+    # Packages + links: about 10 seconds. Runs on every PR.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Gutopro/docs-drift-checker@v0
+
+  compact-samples:
+    # Compiling every sample takes about a minute. It runs on the weekly schedule
+    # and when started by hand, and doesn't block PRs.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Gutopro/docs-drift-checker@v0
+        with:
+          checks: compact
+          compact-version: '0.36.0' # the toolchain the docs currently target

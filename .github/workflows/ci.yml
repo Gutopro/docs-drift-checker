@@ -1,0 +1,42 @@
+# CI for the tool itself: run the tests on every push and pull request, on the
+# oldest and newest Node versions we support, then run the action against its own
+# test fixtures to prove the action wiring works end to end.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+
+  action-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the action on the fixtures (links only, no network)
+        id: drift
+        uses: ./
+        continue-on-error: true # the fixtures contain a broken link on purpose
+        with:
+          paths: test/fixtures/docs
+          checks: links
+      - name: The action must have found the planted broken link
+        if: steps.drift.outcome != 'failure'
+        run: |
+          echo "Expected docs-drift to fail on the planted broken link"
+          exit 1

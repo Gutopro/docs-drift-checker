@@ -1,0 +1,24 @@
+{
+  "name": "docs-drift",
+  "version": "0.1.0",
+  "description": "Catch documentation drift: deprecated or renamed npm packages, stale version pins, broken relative links, and code samples that no longer compile.",
+  "type": "module",
+  "bin": {
+    "docs-drift": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "documentation",
+    "docs-as-code",
+    "linter",
+    "github-action",
+    "midnight"
+  ],
+  "license": "MIT"
+}

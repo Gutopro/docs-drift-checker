@@ -1,0 +1,74 @@
+# action.yml — makes this repo usable as a GitHub Action:
+#
+#   - uses: Gutopro/docs-drift-checker@v0
+#
+# This is a "composite" action: a list of ordinary workflow steps packaged up.
+# GitHub supports three kinds of action:
+#   - JavaScript actions run a bundled .js file directly (fast, but you must commit a build)
+#   - Docker actions run in a container (any language, but slow to start, Linux only)
+#   - Composite actions run shell steps (simple, transparent, and no build step)
+# We have a plain Node CLI with zero dependencies, so composite is the simplest fit.
+
+name: docs-drift
+description: Catch documentation drift, such as renamed or deprecated npm packages, stale version pins, broken relative links, and Compact samples that no longer compile.
+author: Nicholas Igber
+branding:
+  icon: book-open
+  color: purple
+
+inputs:
+  paths:
+    description: Space-separated folders or files to scan. Defaults to "include" in the config file.
+    required: false
+    default: ''
+  config:
+    description: Path to the config file.
+    required: false
+    default: .docs-drift.json
+  checks:
+    description: Comma-separated checks to run (packages, links, compact). Defaults to the config file.
+    required: false
+    default: ''
+  fail-on:
+    description: Fail the step on findings at or above this severity (error, warning, info, none).
+    required: false
+    default: ''
+  compact-version:
+    description: If set (e.g. "0.36.0"), install this Compact compiler so the "compact" check can run.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Install Compact toolchain
+      if: inputs.compact-version != ''
+      shell: bash
+      env:
+        COMPACT_VERSION: ${{ inputs.compact-version }}
+      run: |
+        # Pin the installer release so a new installer can't change behaviour under us.
+        curl --proto '=https' --tlsv1.2 -LsSf \
+          https://github.com/midnightntwrk/compact/releases/download/compact-v0.5.3/compact-installer.sh | sh
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"   # make `compact` visible to later steps
+        "$HOME/.local/bin/compact" update "$COMPACT_VERSION"
+
+    - name: Run docs-drift
+      shell: bash
+      # Inputs go through env vars, never pasted straight into the script. Pasting
+      # ${{ inputs.x }} into `run:` lets a crafted value inject shell commands.
+      env:
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_CHECKS: ${{ inputs.checks }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        args=(--config "$INPUT_CONFIG" --format github)
+        [ -n "$INPUT_CHECKS" ]  && args+=(--check "$INPUT_CHECKS")
+        [ -n "$INPUT_FAIL_ON" ] && args+=(--fail-on "$INPUT_FAIL_ON")
+        # shellcheck disable=SC2086  # word-splitting INPUT_PATHS into separate paths is intended
+        node "$GITHUB_ACTION_PATH/src/cli.js" "${args[@]}" $INPUT_PATHS
