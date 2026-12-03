@@ -254,9 +254,10 @@ Do them in order. Each builds on the last. Run `npm test` after every change.
 > built a zero-dependency CLI and GitHub Action that checks every machine-verifiable
 > claim in a docs site against its source of truth: the npm registry for package
 > names and versions, the filesystem for links, and the real compiler for code
-> samples. Running it on the Midnight docs found a non-existent package in a migration
-> guide, broken links after a reorg, and nine samples that the current compiler
-> rejects. The hardest part wasn't detection, it was avoiding false positives:
+> samples. Running it on the current Midnight docs found links broken by a
+> reorganisation, nine Compact samples the current compiler rejects, and SDK version
+> pins a major release behind. On an older snapshot it caught a package name that
+> never existed on npm. The hardest part wasn't detection, it was avoiding false positives:
 > historical release notes, private workspace packages, intentionally failing samples,
 > and an outdated local compiler all looked like bugs. I solved each with explicit,
 > documented config instead of hidden heuristics, because a docs linter
