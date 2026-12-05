@@ -13,6 +13,8 @@ Docs rot quietly. A package gets renamed or deprecated, a page moves, a compiler
 
 It has zero dependencies. It needs Node 20 or later, and nothing else.
 
+**New to this?** Read the [beginner's manual (PDF)](manual/docs-drift-manual.pdf): what to type, what you'll see, and what it means, step by step.
+
 ---
 
 ## Tutorial: your first scan (1 minute)

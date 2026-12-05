@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>docs-drift User Manual</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 18mm 18mm 18mm;
+    @bottom-center {
+      content: "docs-drift User Manual  ·  " counter(page);
+      font-family: "Ubuntu Sans", "DejaVu Sans", sans-serif;
+      font-size: 8.5pt;
+      color: #8a8599;
+    }
+  }
+  @page :first { @bottom-center { content: none; } }
+
+  :root {
+    --ink: #1f1d2b;
+    --muted: #5d5970;
+    --accent: #5b3cc4;
+    --accent-soft: #f1edfc;
+    --line: #e3e0ec;
+    --code-bg: #f6f5f9;
+    --term-bg: #1d1a2b;
+    --term-ink: #e9e6f5;
+    --err: #e5484d;
+    --warn: #f0a020;
+    --ok: #2f9e6b;
+  }
+  * { box-sizing: border-box; }
+  html { font-family: "Ubuntu Sans", "DejaVu Sans", sans-serif; font-size: 10pt; color: var(--ink); line-height: 1.48; }
+  body { margin: 0; }
+  code, pre, kbd { font-family: "Ubuntu Sans Mono", "DejaVu Sans Mono", monospace; }
+
+  /* Cover */
+  .cover { height: 261mm; display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
+  .cover .band { background: var(--accent); color: #fff; padding: 22mm 14mm 18mm; border-radius: 6px; }
+  .cover .kicker { font-size: 10pt; letter-spacing: .14em; text-transform: uppercase; opacity: .85; margin: 0 0 6mm; }
+  .cover h1 { font-size: 40pt; line-height: 1.05; margin: 0 0 5mm; font-weight: 700; }
+  .cover .sub { font-size: 14pt; margin: 0; opacity: .95; max-width: 140mm; }
+  .cover .promise { font-size: 12pt; color: var(--muted); max-width: 150mm; }
+  .cover .promise strong { color: var(--ink); }
+  .cover .meta { font-size: 9.5pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4mm; display: flex; justify-content: space-between; }
+
+  /* Chapters */
+  .chapter { break-before: page; }
+  h2 { font-size: 21pt; margin: 0 0 2mm; color: var(--ink); line-height: 1.2; }
+  h2 .num { display: block; font-size: 9.5pt; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 2mm; }
+  .lede { font-size: 11.5pt; color: var(--muted); margin: 0 0 4mm; }
+  h3 { font-size: 12.5pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+  h4 { font-size: 10pt; margin: 3.5mm 0 1mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1mm; }
+  a { color: var(--accent); text-decoration: none; }
+
+  code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 3px; padding: 0 .3em; font-size: 9.3pt; white-space: nowrap; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 4px; padding: 2.5mm 3.5mm; font-size: 8.5pt; line-height: 1.45; white-space: pre-wrap; margin: 0 0 3mm; break-inside: avoid; }
+  pre code { background: none; border: 0; padding: 0; white-space: inherit; font-size: inherit; }
+  pre.term { background: var(--term-bg); color: var(--term-ink); border: 0; border-radius: 5px; }
+  pre.term .e { color: #ff8a8e; } pre.term .w { color: #ffc96b; } pre.term .d { color: #a7a2bd; } pre.term .p { color: #9d86ff; }
+  .label { font-size: 8pt; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 1mm; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; margin: 0 0 3mm; font-size: 9.2pt; break-inside: auto; }
+  th { text-align: left; background: var(--accent-soft); color: var(--ink); font-weight: 600; padding: 1.4mm 2.2mm; border-bottom: 1px solid var(--line); }
+  td { padding: 1.4mm 2.2mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  td code { white-space: normal; }
+
+  .box { border-radius: 5px; padding: 2.5mm 3.5mm; margin: 0 0 3mm; break-inside: avoid; border: 1px solid; }
+  .box > :last-child { margin-bottom: 0; }
+  .box .t { font-weight: 700; display: block; margin-bottom: 1mm; }
+  .tip { background: #eefaf3; border-color: #bfe6d0; } .tip .t { color: var(--ok); }
+  .why { background: var(--accent-soft); border-color: #d9d0f6; } .why .t { color: var(--accent); }
+  .warn { background: #fff7e8; border-color: #f4dcaa; } .warn .t { color: #b57400; }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 10mm; margin-bottom: 2.5mm; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 6.5mm; height: 6.5mm; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 9pt; display: flex; align-items: center; justify-content: center; }
+
+  .toc { list-style: none; padding: 0; margin: 4mm 0 0; }
+  .toc li { display: flex; gap: 4mm; padding: 2.2mm 0; border-bottom: 1px solid var(--line); margin: 0; }
+  .toc .n { color: var(--accent); font-weight: 700; width: 8mm; }
+  .toc .d { color: var(--muted); margin-left: auto; font-size: 9.5pt; text-align: right; }
+
+  .anatomy { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 6mm; font-size: 9.5pt; margin: 0 0 4mm; }
+  .anatomy div { border-left: 3px solid var(--line); padding-left: 3mm; }
+  .sym { font-family: "DejaVu Sans", sans-serif; font-weight: 700; }
+  .sym.e { color: var(--err); } .sym.w { color: var(--warn); } .sym.i { color: #3f7bd9; }
+  .glossary { columns: 2; column-gap: 8mm; margin: 0; }
+  .glossary .g { break-inside: avoid; margin-bottom: 2.5mm; }
+  .glossary dt { font-weight: 700; }
+  .glossary dd { margin: 0 0 0 0; color: var(--ink); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <div class="band">
+    <p class="kicker">User Manual · Version 0.2.0</p>
+    <h1>docs-drift</h1>
+    <p class="sub">Catch documentation drift before your readers do.</p>
+  </div>
+  <div class="promise">
+    <p><strong>This manual is for beginners.</strong> You don't need to be a programmer. If you can open a terminal and type a command, you can use docs-drift. Every step tells you what to type, what you should see, and what it means.</p>
+    <p>Every example output in this manual was produced by actually running the tool.</p>
+  </div>
+  <div class="meta">
+    <span>github.com/Gutopro/docs-drift-checker</span>
+    <span>December 2026 · MIT licence</span>
+  </div>
+</section>
+
+<!-- ============ CONTENTS ============ -->
+<section>
+  <h2><span class="num">Contents</span>What's in this manual</h2>
+  <ul class="toc">
+    <li><span class="n">1</span>What is docs-drift?<span class="d">The problem, and what the tool checks</span></li>
+    <li><span class="n">2</span>Before you start<span class="d">What you need on your computer</span></li>
+    <li><span class="n">3</span>Your first scan<span class="d">One command, step by step</span></li>
+    <li><span class="n">4</span>Reading the results<span class="d">What each line means, and how to fix it</span></li>
+    <li><span class="n">5</span>Setting it up for your project<span class="d">The settings file</span></li>
+    <li><span class="n">6</span>Checking code examples<span class="d">Python, JavaScript, Bash and more</span></li>
+    <li><span class="n">7</span>Running it automatically on GitHub<span class="d">A check on every pull request</span></li>
+    <li><span class="n">8</span>Midnight docs: Compact contracts<span class="d">For Midnight Network projects</span></li>
+    <li><span class="n">9</span>Troubleshooting<span class="d">Common problems and their fixes</span></li>
+    <li><span class="n">10</span>Reference<span class="d">Every command option and setting</span></li>
+    <li><span class="n">11</span>Glossary<span class="d">Words used in this manual</span></li>
+  </ul>
+
+  <div class="box tip" style="margin-top:8mm">
+    <span class="t">How to read this manual</span>
+    <p>If you're new, read chapters 1 to 4 in order. They take about 15 minutes. After that, jump to whichever chapter you need. Words in <code>this style</code> are things you type, or text you'll see on screen.</p>
+  </div>
+</section>
+
+<!-- ============ 1 ============ -->
+<section class="chapter">
+  <h2><span class="num">Chapter 1</span>What is docs-drift?</h2>
+  <p class="lede">A robot proofreader that checks your documentation against the real world.</p>
+
+  <h3>The problem: docs go stale quietly</h3>
+  <p>Imagine a recipe book. One recipe says "buy SuperFlour at the corner shop". Another says "see the cake recipe on page 40".</p>
+  <p>Over time the world changes. The shop renames SuperFlour. The cake recipe moves to page 52. Nobody updates the book, and nobody gets a warning. The next reader follows the instructions and gets stuck.</p>
+  <p>Software documentation has the same problem. It's called <strong>documentation drift</strong>: the slow gap between what the docs say and what's actually true. Packages get renamed or retired, pages move, and code examples stop working when a language changes.</p>
+
+  <h3>The solution: check every claim against the source of truth</h3>
+  <p>docs-drift reads your documentation files (<code>.md</code> and <code>.mdx</code>), finds every claim it can verify, and checks each one against the authority that knows the answer. It never guesses.</p>
+
+  <table>
+    <tr><th style="width:18%">Check</th><th style="width:44%">What it looks for</th><th>Who it asks</th></tr>
+    <tr><td><code>packages</code></td><td>npm packages that don't exist, are deprecated (retired), or whose version in the docs is out of date</td><td>the npm registry, live over the internet</td></tr>
+    <tr><td><code>links</code></td><td>links to other pages in your docs that point at files that don't exist</td><td>your computer's files</td></tr>
+    <tr><td><code>samples</code></td><td>code examples that are no longer valid code</td><td>the real tool for that language (for example, Python itself)</td></tr>
+    <tr><td><code>compact</code></td><td>Compact smart contracts that no longer compile (Midnight docs only)</td><td>the real Compact compiler</td></tr>
+  </table>
+  <p><code>packages</code> and <code>links</code> run automatically. You switch on <code>samples</code> and <code>compact</code> in the settings, because they need a little setup.</p>
+
+  <div class="box why">
+    <span class="t">Why "never guess" matters</span>
+    <p>A checker that raises false alarms gets ignored, and then switched off. So docs-drift only reports problems it can prove. When it isn't sure, it stays quiet, or reports the finding as information instead of an error.</p>
+  </div>
+
+  <h3>Two ways to use it</h3>
+  <div class="two">
+    <div class="box tip"><span class="t">On your computer</span><p>Type one command in a terminal. You see the results straight away. Good for checking docs before you share them. (Chapter 3)</p></div>
+    <div class="box tip"><span class="t">On GitHub, automatically</span><p>It runs on every pull request and marks problems right on the changed lines. Good for teams. (Chapter 7)</p></div>
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="chapter">
+  <h2><span class="num">Chapter 2</span>Before you start</h2>
+  <p class="lede">You need two things: a terminal, and Node.js version 20 or newer.</p>
+
+  <h3>1. A terminal</h3>
+  <p>A <strong>terminal</strong> is a window where you type commands instead of clicking.</p>
+  <ul>
+    <li><strong>Windows:</strong> open <em>Windows Terminal</em> or <em>PowerShell</em> from the Start menu.</li>
+    <li><strong>Mac:</strong> open <em>Terminal</em> (press <kbd>⌘ Space</kbd> and type "Terminal").</li>
+    <li><strong>Linux:</strong> open your Terminal app (often <kbd>Ctrl Alt T</kbd>).</li>
+  </ul>
+
+  <h3>2. Node.js, version 20 or newer</h3>
+  <p><strong>Node.js</strong> is the program that runs docs-drift. Check whether you have it by typing this and pressing Enter:</p>
+  <pre class="term"><span class="p">$</span> node --version</pre>
+  <p>You should see a version number like <code>v22.11.0</code>. The first number must be <strong>20 or higher</strong>.</p>
+  <p>If you see <code>command not found</code>, or a number lower than 20, install Node.js from <strong>nodejs.org</strong>. Choose the version marked "LTS" (long-term support). Then close the terminal, open a new one, and check again.</p>
+
+  <div class="box tip">
+    <span class="t">Good news</span>
+    <p>That's everything. docs-drift has <strong>zero dependencies</strong>: it doesn't need any other software installed. Installing Node.js also installs <code>npx</code>, the command you'll use to run docs-drift.</p>
+  </div>
+
+  <h3>3. Some documentation to check</h3>
+  <p>You need a folder of Markdown files (files ending in <code>.md</code> or <code>.mdx</code>). Usually that's a project you've downloaded with <code>git clone</code>, with its docs in a folder called <code>docs</code>.</p>
+  <p>In your terminal, move into the project's main folder with <code>cd</code> ("change directory"):</p>
+  <pre class="term"><span class="p">$</span> cd my-project</pre>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="chapter">
+  <h2><span class="num">Chapter 3</span>Your first scan</h2>
+  <p class="lede">One command. No installing, no settings.</p>
+
+  <ol class="steps">
+    <li>
+      <p><strong>Go to your project's main folder</strong> in the terminal (see Chapter 2).</p>
+    </li>
+    <li>
+      <p><strong>Run docs-drift on your docs folder.</strong> Type this exactly and press Enter. Replace <code>docs</code> with your folder's name if it's different:</p>
+      <pre class="term"><span class="p">$</span> npx github:Gutopro/docs-drift-checker docs</pre>
+      <p>The first time, <code>npx</code> may ask <code>Ok to proceed? (y)</code>. Type <code>y</code> and press Enter. It downloads docs-drift from GitHub and runs it. Later runs are faster.</p>
+    </li>
+    <li>
+      <p><strong>Read the results.</strong> Here is a real run on a small example project:</p>
+      <pre class="term"><span class="e">✖ [packages/package-not-found]</span> @acme-tools/helper does not exist on npm (renamed, misspelled, or unpublished?)
+    <span class="d">docs/guides/install.md:8</span>
+<span class="e">✖ [links/broken-relative-link]</span> link target "./guides/quickstart.md" does not exist
+    <span class="d">docs/index.md:4</span>
+<span class="w">⚠ [packages/version-behind]</span> express@4.0.0 is behind latest 5.3.0 (breaking release)
+    <span class="d">docs/guides/install.md:4</span>
+<span class="w">⚠ [packages/package-deprecated]</span> left-pad is deprecated: "use String.prototype.padStart()"
+    <span class="d">docs/guides/install.md:5</span>
+
+Scanned 3 files. 2 errors, 2 warnings.</pre>
+      <p>In plain words, this says:</p>
+      <ul>
+        <li>The install page tells readers to install a package that doesn't exist.</li>
+        <li>The home page links to a quickstart page that isn't there.</li>
+        <li>The install page uses an old version of <code>express</code>. The newest is a big jump ahead, so the instructions may no longer work.</li>
+        <li>The install page recommends <code>left-pad</code>, which its authors have retired. Their message says what to use instead.</li>
+      </ul>
+    </li>
+    <li>
+      <p><strong>Fix, then run it again.</strong> Open each file at the line shown, fix it, and run the same command. When everything is fixed you'll see:</p>
+      <pre class="term">No drift found.
+
+Scanned 3 files. 0 errors, 0 warnings.</pre>
+    </li>
+  </ol>
+
+  <div class="box why">
+    <span class="t">What did it actually check?</span>
+    <p>With no settings, it checked two things. <strong>Packages:</strong> every name shaped like <code>@something/name</code> anywhere in the docs, plus plain names like <code>express</code> that appear after an install command (<code>npm install</code>, <code>yarn add</code>, and so on). <strong>Links:</strong> every link from one doc page to another. Code examples are only checked once you set that up (Chapter 6).</p>
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="chapter">
+  <h2><span class="num">Chapter 4</span>Reading the results</h2>
+  <p class="lede">Every finding follows the same pattern. Once you can read one, you can read them all.</p>
+
+  <h3>Anatomy of a finding</h3>
+  <pre class="term"><span class="w">⚠ [packages/version-behind]</span> express@4.0.0 is behind latest 5.3.0 (breaking release)
+    <span class="d">docs/guides/install.md:4</span></pre>
+  <div class="anatomy">
+    <div><strong><span class="sym w">⚠</span> the symbol</strong><br>how serious it is (see below)</div>
+    <div><strong><code>packages</code></strong><br>which check found it</div>
+    <div><strong><code>version-behind</code></strong><br>the rule: what kind of problem it is</div>
+    <div><strong>the message</strong><br>the problem, in words</div>
+    <div><strong><code>docs/guides/install.md</code></strong><br>the file with the problem</div>
+    <div><strong><code>:4</code></strong><br>the line number in that file</div>
+  </div>
+  <p>If the same problem appears in many places, it's listed once, with the files and lines under it. Up to 5 are shown, then <code>… and 12 more</code>. Add <code>-v</code> to see them all.</p>
+
+  <h3>How serious is it?</h3>
+  <table>
+    <tr><th style="width:22%">Symbol</th><th>Meaning</th><th style="width:30%">Does the run fail?</th></tr>
+    <tr><td><span class="sym e">✖</span> error</td><td>Definitely broken. Readers following this will fail.</td><td>Yes</td></tr>
+    <tr><td><span class="sym w">⚠</span> warning</td><td>Probably out of date. Worth a look.</td><td>No (unless you choose so)</td></tr>
+    <tr><td><span class="sym i">ℹ</span> info</td><td>Small or uncertain. Hidden unless you add <code>-v</code>.</td><td>No</td></tr>
+  </table>
+  <p>To see the hidden info findings, add <code>-v</code> (short for "verbose") to the end of the command.</p>
+
+  <h3>Every rule, and how to fix it</h3>
+  <table>
+    <tr><th style="width:27%">Rule</th><th style="width:36%">What it means</th><th>What to do</th></tr>
+    <tr><td><span class="sym e">✖</span> <code>package-not-found</code></td><td>npm has no package with this name.</td><td>Check the spelling. Search npmjs.com for its new name. If it's a private package, add it to <code>ignorePackages</code> (Chapter 5).</td></tr>
+    <tr><td><span class="sym e">✖</span> <code>version-not-found</code></td><td>The package exists, but never had the version the docs mention.</td><td>Use a version that exists. The message tells you the latest one.</td></tr>
+    <tr><td><span class="sym w">⚠</span> <code>package-deprecated</code></td><td>The package's authors have retired it. Their message is included.</td><td>Follow their message, which usually names the replacement.</td></tr>
+    <tr><td><span class="sym w">⚠</span> <code>version-deprecated</code></td><td>That particular version was retired, often for a security problem.</td><td>Move the docs to a newer version.</td></tr>
+    <tr><td><span class="sym w">⚠</span> <code>version-behind</code></td><td>A newer version exists, and it's a big ("breaking") change, so the docs may no longer work.</td><td>Update the docs and try the steps with the new version. As <span class="sym i">ℹ</span> info, the newer version is a small change.</td></tr>
+    <tr><td><span class="sym w">⚠</span> <code>package-renamed</code></td><td>You told docs-drift this package moved (the <code>renames</code> setting).</td><td>Use the new name shown in the message.</td></tr>
+    <tr><td><span class="sym i">ℹ</span> <code>scope-not-on-npm</code></td><td>Nothing at all on npm starts with this <code>@name/</code>, so it's probably a shortcut inside your project (like Docusaurus's <code>@site/src</code>), not a package.</td><td>Usually nothing. To hide it, add it to <code>ignorePackages</code>.</td></tr>
+    <tr><td><span class="sym e">✖</span> <code>broken-relative-link</code></td><td>A link points to a doc file that doesn't exist.</td><td>Fix the path, or the file name. If the page moved, link to its new place.</td></tr>
+    <tr><td><span class="sym e">✖</span> <code>sample-failed</code></td><td>A code example isn't valid code. The language's own error message is included.</td><td>Fix the example. If it's meant to be wrong, mark it <code>nocompile</code> (Chapter 6).</td></tr>
+    <tr><td><span class="sym e">✖</span> <code>compile-failed</code></td><td>A Compact contract doesn't compile (Midnight only).</td><td>See Chapter 8.</td></tr>
+    <tr><td><span class="sym i">ℹ</span> <code>compile-skipped</code></td><td>A Compact example uses another file that isn't in the docs, so it can't be checked alone.</td><td>Nothing to fix.</td></tr>
+  </table>
+
+  <h3>The exit code</h3>
+  <p>When docs-drift finishes, it gives the computer a number called the <strong>exit code</strong>. You won't normally see it, but automated systems like GitHub use it to decide pass or fail.</p>
+  <table>
+    <tr><th style="width:15%">Code</th><th>Meaning</th></tr>
+    <tr><td><code>0</code></td><td>Pass: nothing serious found.</td></tr>
+    <tr><td><code>1</code></td><td>Fail: drift found (at least one error, by default).</td></tr>
+    <tr><td><code>2</code></td><td>The tool itself couldn't run, for example because of a broken settings file or a misspelled check name.</td></tr>
+  </table>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="chapter">
+  <h2><span class="num">Chapter 5</span>Setting it up for your project</h2>
+  <p class="lede">A small settings file tells docs-drift what to check, and what to leave alone.</p>
+
+  <h3>Create the settings file</h3>
+  <ol class="steps">
+    <li><p>In your project's main folder, create a new file named exactly <code>.docs-drift.json</code>. (It starts with a dot. On Mac and Linux that makes it a "hidden" file, which is normal.)</p></li>
+    <li><p>Paste in this starting point and save:</p>
+<pre><code>{
+  "include": ["docs", "README.md"],
+  "exclude": ["node_modules", ".git", "build", "CHANGELOG.md"]
+}</code></pre></li>
+    <li><p>Run the scan again, this time without a folder name. It reads <code>include</code> from the file:</p>
+    <pre class="term"><span class="p">$</span> npx github:Gutopro/docs-drift-checker</pre></li>
+  </ol>
+
+  <div class="box warn">
+    <span class="t">Watch out: the file is JSON</span>
+    <p>JSON is strict. Names and text need "double quotes", items are separated by commas, and there's no comma after the last item. A mistake makes docs-drift stop with <code>could not read .docs-drift.json</code> (exit code 2). Any online "JSON validator" will point to the mistake.</p>
+  </div>
+
+  <h3>The settings you'll use most</h3>
+
+  <h4><code>include</code>: what to scan</h4>
+  <p>A list of folders and files. Default: the whole current folder.</p>
+
+  <h4><code>exclude</code>: what to skip</h4>
+  <p>A name like <code>"node_modules"</code> skips any file or folder with that name. A path like <code>"docs/old"</code> skips that exact place. <code>*</code> means "anything", so <code>"_*"</code> skips everything whose name starts with an underscore.</p>
+  <div class="box tip">
+    <span class="t">Tip: exclude changelogs and release notes</span>
+    <p>Release notes are <em>supposed</em> to mention old versions ("in version 2.0 we fixed..."). Excluding them avoids lots of correct-but-unhelpful warnings.</p>
+  </div>
+
+  <h4><code>packageScopes</code>: whose packages to check</h4>
+  <p>Many packages have a family name, called a <strong>scope</strong>: the <code>@acme</code> in <code>@acme/widgets</code>. By default every scope is checked (<code>["*"]</code>). To check only your own organisation's packages:</p>
+<pre><code>{ "packageScopes": ["@acme"] }</code></pre>
+  <p>When you list a scope yourself, a missing package in it is always an error, so typos in your own package names are caught.</p>
+
+  <h4><code>installCommands</code>: plain package names</h4>
+  <p>Package names without a scope, like <code>express</code>, look like ordinary words. So they're only checked right after an install command (<code>npm install</code>, <code>pnpm add</code>, <code>yarn add</code>, <code>bun add</code>) inside code. To switch this off: <code>"installCommands": false</code>.</p>
+
+  <h4><code>ignorePackages</code>: names to leave alone</h4>
+  <p>For packages that are private, or examples that were never published. <code>*</code> works as a wildcard:</p>
+<pre><code>{ "ignorePackages": ["@acme/example-*", "my-internal-tool"] }</code></pre>
+
+  <h4><code>renames</code>: tell it a package moved</h4>
+  <p>Sometimes a project moves to a new name but keeps the old one working, and npm can't tell which is correct. You can write that decision down. Any name starting with the left part gets a warning suggesting the right part:</p>
+<pre><code>{ "renames": { "@old-name/sdk-": "@new-name/sdk-" } }</code></pre>
+
+  <h4><code>failOn</code>: how strict to be</h4>
+  <p><code>"error"</code> (the default) fails only on errors. <code>"warning"</code> also fails on warnings. <code>"none"</code> never fails, which is useful while you clean up old docs.</p>
+
+  <h3>A complete example</h3>
+<pre><code>{
+  "include": ["docs", "README.md"],
+  "exclude": ["node_modules", ".git", "build", "CHANGELOG.md", "docs/release-notes"],
+  "packageScopes": ["*"],
+  "ignorePackages": ["@acme/example-*"],
+  "checks": ["packages", "links"],
+  "failOn": "error"
+}</code></pre>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="chapter">
+  <h2><span class="num">Chapter 6</span>Checking code examples</h2>
+  <p class="lede">Make sure the code in your docs is still valid code, in any language that has a checker.</p>
+
+  <h3>How it works</h3>
+  <p>In Markdown, code examples sit between three backticks, with the language name after the first three:</p>
+<pre><code>```python
+def greet(name):
+    print(f"Hello, {name}")
+```</code></pre>
+  <p>docs-drift finds every example in the languages you choose. It saves each one to a temporary file and runs that language's own checker on it. It then reports exactly what the checker said, and deletes the temporary files.</p>
+
+  <h3>Switch it on</h3>
+  <p>Add <code>"samples"</code> to <code>checks</code>, and add one rule per language. This example checks Python:</p>
+<pre><code>{
+  "checks": ["packages", "links", "samples"],
+  "samples": [
+    { "lang": "python", "command": "python3 -m py_compile {file}", "ext": ".py" }
+  ]
+}</code></pre>
+  <p>A real run, with one broken Python example in <code>usage.md</code>:</p>
+  <pre class="term"><span class="e">✖ [samples/sample-failed]</span> python sample fails "python3 -m py_compile {file}": SyntaxError: invalid syntax
+    <span class="d">docs/guides/usage.md:8</span></pre>
+  <p>The line number points to where the example starts in your doc.</p>
+
+  <h3>What each part of a rule means</h3>
+  <table>
+    <tr><th style="width:18%">Part</th><th>Meaning</th></tr>
+    <tr><td><code>lang</code></td><td>The language name after the backticks. Use a list for several spellings: <code>["js", "javascript"]</code>.</td></tr>
+    <tr><td><code>command</code></td><td>The checker to run. <code>{file}</code> is replaced with the example's temporary file.</td></tr>
+    <tr><td><code>ext</code></td><td>The temporary file's ending, like <code>.py</code>. Some checkers need the right one.</td></tr>
+    <tr><td><code>requires</code></td><td>Optional. Only check examples containing this text. Useful to skip short fragments.</td></tr>
+  </table>
+
+  <h3>Ready-made rules</h3>
+  <p>These checkers only check that the code is written correctly. They don't run it, so they're fast and safe. All three come with a standard GitHub runner.</p>
+  <table style="break-inside: avoid">
+    <tr><th style="width:16%">Language</th><th>Rule to paste into <code>samples</code></th></tr>
+    <tr><td>Python</td><td><code>{ "lang": ["python", "py"], "command": "python3 -m py_compile {file}", "ext": ".py" }</code></td></tr>
+    <tr><td>JavaScript</td><td><code>{ "lang": ["js", "javascript"], "command": "node --check {file}", "ext": ".mjs" }</code></td></tr>
+    <tr><td>Bash</td><td><code>{ "lang": ["bash", "sh"], "command": "bash -n {file}", "ext": ".sh" }</code></td></tr>
+  </table>
+  <p>If a checker isn't installed on the computer, that language is skipped with a short note instead of failing.</p>
+
+  <h3>Skipping an example that's meant to be wrong</h3>
+  <p>Docs sometimes show broken code on purpose ("this is the mistake to avoid"). Add the word <code>nocompile</code> after the language name. Your docs website ignores the extra word, so the page looks the same:</p>
+<pre><code>```python nocompile
+def broken(:   # the mistake this page explains
+```</code></pre>
+
+  <div class="box warn">
+    <span class="t">Watch out: fragments</span>
+    <p>An example that's only a piece of a larger program (or that needs your project's own code) can fail even when it's correct. Mark those <code>nocompile</code>, or use <code>requires</code> so only complete examples are checked.</p>
+  </div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="chapter">
+  <h2><span class="num">Chapter 7</span>Running it automatically on GitHub</h2>
+  <p class="lede">Check every proposed change before it's merged, without anyone remembering to run anything.</p>
+
+  <h3>Set it up (about 3 minutes)</h3>
+  <ol class="steps">
+    <li><p>In your project, create the folders <code>.github/workflows</code> (if they don't exist yet).</p></li>
+    <li><p>Inside, create a file named <code>docs-drift.yml</code> containing exactly this:</p>
+<pre><code>name: Docs drift
+on:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+permissions:
+  contents: read
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Gutopro/docs-drift-checker@v0</code></pre>
+    <p>Spaces matter in this file: keep the indentation exactly as shown.</p></li>
+    <li><p>If you made a <code>.docs-drift.json</code> (Chapter 5), keep it in the project's main folder. GitHub uses it automatically.</p></li>
+    <li><p>Commit both files and push them to GitHub.</p></li>
+  </ol>
+
+  <h3>What each part does</h3>
+  <table>
+    <tr><th style="width:32%">Line</th><th>What it does</th></tr>
+    <tr><td><code>pull_request</code></td><td>Runs on every pull request (proposed change).</td></tr>
+    <tr><td><code>cron: '0 6 * * 1'</code></td><td>Also runs every Monday at 06:00 UTC.</td></tr>
+    <tr><td><code>permissions: contents: read</code></td><td>Only allows reading the project, never changing it. A good safety habit.</td></tr>
+    <tr><td><code>actions/checkout@v4</code></td><td>Downloads your project's files onto GitHub's computer.</td></tr>
+    <tr><td><code>Gutopro/docs-drift-checker@v0</code></td><td>Runs docs-drift on them.</td></tr>
+  </table>
+
+  <div class="box why">
+    <span class="t">Why run it every week too?</span>
+    <p>Most drift isn't caused by someone editing the docs. It's caused by the world changing around them: a new release, or a package being retired. The weekly run catches those, even when nobody touched the docs.</p>
+  </div>
+
+  <h3>Where to see the results</h3>
+  <ul>
+    <li><strong>On the pull request:</strong> problems appear as notes right on the changed lines, in the "Files changed" tab.</li>
+    <li><strong>In the Actions tab:</strong> open the run to see a summary table of everything found.</li>
+    <li><strong>The check mark:</strong> green means it passed. A red ✗ means errors were found (exit code 1).</li>
+  </ul>
+
+  <h3>Changing what it does</h3>
+  <p>The Action accepts options under <code>with:</code>. For example, to also fail on warnings:</p>
+<pre><code>      - uses: Gutopro/docs-drift-checker@v0
+        with:
+          fail-on: warning</code></pre>
+  <p>All the options are listed in Chapter 10.</p>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="chapter">
+  <h2><span class="num">Chapter 8</span>Midnight docs: Compact contracts</h2>
+  <p class="lede">Only for projects that document the Midnight Network. Everyone else can skip this chapter.</p>
+
+  <p><strong>Compact</strong> is the language for Midnight smart contracts. The <code>compact</code> check compiles every Compact example in your docs with the real Compact compiler, and reports any that fail.</p>
+
+  <h3>Which examples are compiled</h3>
+  <p>Only <strong>complete contracts</strong>: <code>compact</code> code blocks that contain a <code>pragma language_version</code> line, because every full contract starts with one. Short fragments are skipped, because they could never compile alone. Blocks marked <code>nocompile</code> are skipped too.</p>
+
+  <h3>On GitHub</h3>
+  <p>The Action can install the compiler for you. Choose the version your docs are written for:</p>
+<pre><code>      - uses: Gutopro/docs-drift-checker@v0
+        with:
+          checks: compact
+          compact-version: '0.36.0'</code></pre>
+  <p>Compiling takes about a minute, so many teams run it on the weekly schedule rather than on every pull request.</p>
+
+  <h3>On your computer</h3>
+  <p>Install the Compact toolchain first (see the Midnight docs). Then add <code>"compact"</code> to <code>checks</code>. To use a specific installed compiler version for one run:</p>
+<pre><code>{ "checks": ["compact"], "compactCommand": "compact compile +0.36.0" }</code></pre>
+
+  <div class="box warn">
+    <span class="t">Watch out: many identical errors usually mean one cause</span>
+    <p>If many examples all fail at <code>line 1 char 1</code> with <code>language version ... mismatch</code>, the docs are probably fine. Your compiler is older than the language version they're written for. Update the compiler, or choose the right version with <code>+VERSION</code>, and run again.</p>
+  </div>
+
+  <h3>Midnight package settings</h3>
+  <p>A ready-made settings file for the Midnight docs is in the project: <code>examples/midnight-docs.docs-drift.json</code>. It limits package checks to Midnight's own scopes, and records that the wallet SDK packages moved to a new name.</p>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="chapter">
+  <h2><span class="num">Chapter 9</span>Troubleshooting</h2>
+  <p class="lede">The problem you see, what causes it, and how to fix it.</p>
+
+  <table>
+    <tr><th style="width:33%">You see</th><th>Cause and fix</th></tr>
+    <tr><td><code>node: command not found</code></td><td>Node.js isn't installed, or the terminal was open before you installed it. Install it from nodejs.org, then open a <em>new</em> terminal. (Chapter 2)</td></tr>
+    <tr><td><code>Scanned 0 files</code>, and the run passes</td><td>The folder name is wrong. Look just above for <code>warning: "..." does not exist, skipping</code>. Check the spelling, and make sure you're in the project's main folder. <strong>A run that scanned 0 files proves nothing</strong>, so always check the file count.</td></tr>
+    <tr><td><code>unknown check "..."</code></td><td>A check name is misspelled. The valid names are <code>packages</code>, <code>links</code>, <code>samples</code> and <code>compact</code>.</td></tr>
+    <tr><td><code>could not read .docs-drift.json</code></td><td>The settings file isn't valid JSON. Look for a missing comma, an extra comma after the last item, or single quotes instead of double quotes.</td></tr>
+    <tr><td><code>could not look up ...</code></td><td>npm couldn't be reached, usually because the internet connection dropped. Run it again. Nothing is reported for those packages, so they're never wrongly marked as missing.</td></tr>
+    <tr><td><code>skipped python: "python3" not found on PATH</code></td><td>That language's checker isn't installed on this computer. Install it, or ignore the note: the other checks still ran.</td></tr>
+    <tr><td><code>no "samples" rules in the config</code></td><td>You turned on <code>samples</code> but didn't add any language rules. See Chapter 6.</td></tr>
+    <tr><td>A correct code example is reported as failing</td><td>It's probably a fragment, or it needs other code. Mark it <code>nocompile</code>, or use <code>requires</code>. (Chapter 6)</td></tr>
+    <tr><td>A link that works on the website is reported as broken</td><td>docs-drift checks the file on disk, not the website. The site may be using a redirect, or the page may be copied in from elsewhere at build time. Link to the file's real location if you can.</td></tr>
+    <tr><td>Lots of <code>version-behind</code> warnings in release notes</td><td>Release notes describe the past on purpose. Add their folder to <code>exclude</code>.</td></tr>
+    <tr><td>A private package is reported as <code>package-not-found</code></td><td>It's not public on npm, so npm can't see it. Add it to <code>ignorePackages</code>.</td></tr>
+    <tr><td>A web link (<code>https://...</code>) that's broken isn't reported</td><td>That's by design. Websites go up and down, so checking them would cause false alarms. docs-drift only checks links between your own doc files.</td></tr>
+  </table>
+
+  <div class="box tip">
+    <span class="t">Still stuck?</span>
+    <p>Run <code>npx github:Gutopro/docs-drift-checker --help</code> for a quick reminder of the options. To report a bug or ask a question, open an issue at <strong>github.com/Gutopro/docs-drift-checker/issues</strong>. Include the command you ran and what you saw.</p>
+  </div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section class="chapter">
+  <h2><span class="num">Chapter 10</span>Reference</h2>
+  <p class="lede">Everything in one place, for when you know what you're looking for.</p>
+
+  <h3>The command</h3>
+  <pre class="term"><span class="p">$</span> npx github:Gutopro/docs-drift-checker [folders or files] [options]</pre>
+  <table>
+    <tr><th style="width:30%">Option</th><th>What it does</th></tr>
+    <tr><td><code>-c</code>, <code>--check</code> <em>list</em></td><td>Which checks to run, separated by commas, for example <code>--check links,samples</code>.</td></tr>
+    <tr><td><code>--config</code> <em>file</em></td><td>Use a different settings file. Default: <code>.docs-drift.json</code>.</td></tr>
+    <tr><td><code>--format</code> <em>type</em></td><td><code>text</code> (default), <code>json</code> (for other programs to read), or <code>github</code> (notes on pull requests; automatic on GitHub).</td></tr>
+    <tr><td><code>--fail-on</code> <em>level</em></td><td><code>error</code> (default), <code>warning</code>, <code>info</code> or <code>none</code>.</td></tr>
+    <tr><td><code>-v</code>, <code>--verbose</code></td><td>Also show info findings, and every location of each problem.</td></tr>
+    <tr><td><code>--version</code></td><td>Show which version of docs-drift you're running.</td></tr>
+    <tr><td><code>-h</code>, <code>--help</code></td><td>Show a short help message.</td></tr>
+  </table>
+  <p>Options typed in the command win over the settings file.</p>
+
+  <h3>Settings file (<code>.docs-drift.json</code>)</h3>
+  <p>Every setting is optional.</p>
+  <table>
+    <tr><th style="width:23%">Setting</th><th style="width:30%">Default</th><th>Meaning</th></tr>
+    <tr><td><code>include</code></td><td><code>["."]</code></td><td>Folders and files to scan.</td></tr>
+    <tr><td><code>exclude</code></td><td><code>node_modules</code>, <code>.git</code>, <code>build</code>, <code>.docusaurus</code></td><td>Names or paths to skip.</td></tr>
+    <tr><td><code>checks</code></td><td><code>["packages", "links"]</code></td><td>Which checks to run.</td></tr>
+    <tr><td><code>packageScopes</code></td><td><code>["*"]</code></td><td>Which <code>@scopes</code> to check. <code>"*"</code> means all.</td></tr>
+    <tr><td><code>installCommands</code></td><td><code>true</code></td><td>Check plain names after install commands.</td></tr>
+    <tr><td><code>ignorePackages</code></td><td><code>[]</code></td><td>Package names (or <code>*</code> patterns) to skip.</td></tr>
+    <tr><td><code>renames</code></td><td><code>{}</code></td><td><code>{ "old start": "new start" }</code></td></tr>
+    <tr><td><code>samples</code></td><td><code>[]</code></td><td>Code-checking rules (Chapter 6).</td></tr>
+    <tr><td><code>ignoreMarkers</code></td><td><code>docs-drift-ignore</code>, <code>nocompile</code></td><td>Words after the language name that skip an example.</td></tr>
+    <tr><td><code>compactCommand</code></td><td><code>compact compile</code></td><td>Command used to compile Compact (Chapter 8).</td></tr>
+    <tr><td><code>failOn</code></td><td><code>error</code></td><td>The least serious level that fails the run.</td></tr>
+  </table>
+
+  <h3>GitHub Action options (under <code>with:</code>)</h3>
+  <table>
+    <tr><th style="width:23%">Option</th><th>Meaning</th></tr>
+    <tr><td><code>paths</code></td><td>Folders or files to scan, separated by spaces.</td></tr>
+    <tr><td><code>config</code></td><td>Settings file to use. Default: <code>.docs-drift.json</code>.</td></tr>
+    <tr><td><code>checks</code></td><td>Which checks to run, separated by commas.</td></tr>
+    <tr><td><code>fail-on</code></td><td>The least serious level that fails the run.</td></tr>
+    <tr><td><code>compact-version</code></td><td>Install this Compact compiler version first (Chapter 8).</td></tr>
+  </table>
+
+  <h3>Other ways to run it</h3>
+  <p>To add it to a JavaScript project permanently, so everyone on the team gets the same version:</p>
+<pre><code>npm install --save-dev github:Gutopro/docs-drift-checker
+npx docs-drift docs</code></pre>
+</section>
+
+<!-- ============ 11 ============ -->
+<section class="chapter">
+  <h2><span class="num">Chapter 11</span>Glossary</h2>
+  <p class="lede">Plain-language meanings of the words in this manual.</p>
+  <dl class="glossary">
+    <div class="g"><dt>Breaking release</dt><dd>A new version that changes things enough that old instructions may stop working. In a version like <code>5.3.0</code>, a change to the first number is breaking. Before version 1.0, a change to the second number counts as breaking too.</dd></div>
+    <div class="g"><dt>Checker / compiler</dt><dd>A program that reads code and reports whether it follows the language's rules.</dd></div>
+    <div class="g"><dt>Code block / code example</dt><dd>Code shown in docs between lines of three backticks (<code>```</code>).</dd></div>
+    <div class="g"><dt>Deprecated</dt><dd>Retired by its authors. It may still work, but you shouldn't use it in new work.</dd></div>
+    <div class="g"><dt>Documentation drift</dt><dd>The gap that grows between what docs say and what's actually true.</dd></div>
+    <div class="g"><dt>Exit code</dt><dd>A number a program gives back when it finishes. <code>0</code> means success.</dd></div>
+    <div class="g"><dt>GitHub Action</dt><dd>A task GitHub runs automatically, for example on every pull request.</dd></div>
+    <div class="g"><dt>JSON</dt><dd>A strict text format for settings and data, using <code>{ }</code>, <code>[ ]</code> and "double quotes".</dd></div>
+    <div class="g"><dt>Markdown (.md, .mdx)</dt><dd>A simple text format for writing docs. <code>.mdx</code> is Markdown that can include website components.</dd></div>
+    <div class="g"><dt>npm / npm registry</dt><dd>The public library of JavaScript packages, and the server that answers questions about them.</dd></div>
+    <div class="g"><dt>npx</dt><dd>A command that comes with Node.js. It downloads a tool and runs it, without installing it permanently.</dd></div>
+    <div class="g"><dt>Package</dt><dd>A bundle of reusable code that others can install.</dd></div>
+    <div class="g"><dt>Path alias</dt><dd>A shortcut name for a folder inside a project, like <code>@site/src</code>. It looks like a package name, but isn't one.</dd></div>
+    <div class="g"><dt>Pull request</dt><dd>A proposed change to a project on GitHub, which others review before it's accepted.</dd></div>
+    <div class="g"><dt>Relative link</dt><dd>A link given as directions from the current page, like <code>./install.md</code> or <code>../index.md</code>. <code>../</code> means "one folder up".</dd></div>
+    <div class="g"><dt>Scope</dt><dd>The family name at the start of some packages, like <code>@acme</code> in <code>@acme/widgets</code>.</dd></div>
+    <div class="g"><dt>Terminal</dt><dd>A window where you type commands.</dd></div>
+    <div class="g"><dt>Version pin</dt><dd>A specific version written in the docs, like <code>express@4.0.0</code>.</dd></div>
+  </dl>
+</section>
+
+</body>
+</html>
