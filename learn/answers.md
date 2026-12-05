@@ -22,6 +22,7 @@ Try each question yourself **before** reading the answer. If your answer is diff
 4. **Why is comparing versions as text a bug?** Text is compared letter by letter, so `'0.9.0' < '0.10.0'` gives `false` (the `9` beats the `1`). As numbers, 10 is bigger than 9. *(Part B, Part F Step 4)*
 5. **Why a `renames` setting?** Both wallet-sdk scopes are still published at the same version, and neither is deprecated, so npm has no way to say which is correct. That's a human decision, so humans write it down. *(Part D)*
 6. **Why at most 8 questions at once?** npm is a free public service. Flooding it is rude and can get you blocked. *(Part E)*
+7. **`@site` vs `@midnight-ntwrk`:** npm has no packages at all in the `@site` scope, so it's probably a Docusaurus alias, not a missing package. `@midnight-ntwrk` has many packages, so a missing one there is a real problem. *(Part E2)*
 
 ## Lesson 3
 
@@ -41,6 +42,7 @@ Try each question yourself **before** reading the answer. If your answer is diff
 4. **Why were the 29 identical errors a clue?** 29 different examples all failing at exactly line 1, character 1 (the pragma) suggests **one shared cause**. It was the old compiler on the computer, not 29 separate mistakes in the docs. *(Part D)*
 5. **`--skip-zk`** skips generating cryptographic keys, the slowest step. docs-drift only needs to know whether the code is valid, and the code is fully checked either way. *(Part E)*
 6. **Why delete the temp folder in `finally`?** Code in `finally` runs even if something fails partway, so temporary files never get left behind. *(Part E)*
+7. **Checking Python samples:** add a rule to `samples`: `{ "lang": "python", "command": "python3 -m py_compile {file}", "ext": ".py" }`, and add `"samples"` to `checks`. *(Part E2)*
 
 ## Lesson 5
 

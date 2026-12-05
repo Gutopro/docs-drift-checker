@@ -110,7 +110,7 @@ npm has a **registry**: a server that stores every package and answers questions
 
 docs-drift does this for each package it finds:
 
-1. **Find package names in the docs.** It searches every line for text shaped like `@midnight-ntwrk/something` or `@midnightntwrk/something`, optionally followed by `@version`. (It uses a "pattern"; programmers call these *regular expressions*. You don't need to read them yet.)
+1. **Find package names in the docs.** It searches every line for text shaped like `@scope/something`, optionally followed by `@version`. By default any scope counts (the setting `"packageScopes": ["*"]`); a project can limit it to its own, like `["@midnight-ntwrk", "@midnightntwrk"]`. (It uses a "pattern"; programmers call these *regular expressions*. You don't need to read them yet.)
 2. **Ask npm once per package.** It visits an address like `https://registry.npmjs.org/@midnight-ntwrk%2fcompact-runtime`. (The `%2f` is how you write `/` inside a web address.)
 3. **Read the answer.** npm replies with **JSON**, a common text format for data. It lists every version, the `latest` tag, and any deprecation messages.
 4. **Compare** what the docs say with what npm says, using the six rules above.
@@ -118,6 +118,29 @@ docs-drift does this for each package it finds:
 Two polite habits:
 - It asks about each package **once**, even if the docs mention it 600 times.
 - It asks **at most 8 questions at the same time**. npm is a free public service, and flooding it with requests is rude and can get you blocked.
+
+## Part E2: Two traps when checking *every* project
+
+Version 0.2.0 made docs-drift work on any project, not just Midnight's. That raised two new problems, and each has a lesson.
+
+**Trap 1: packages without a scope.** `express` and `react` are real packages, but they're also ordinary-looking words. If the tool searched every sentence for package names, "React to the change" would become a package. So unscoped names are only trusted where nothing *but* a package can appear: right after an install command (`npm install express`, `yarn add react`), inside a code block or inline code.
+
+Even then, one command was left out: `npx`. It takes a *command* name, and that isn't always the package name. `npx tsc` runs TypeScript, but `tsc` on npm is an unrelated, deprecated package. Checking it would be a false alarm.
+
+**Trap 2: things that look like packages but aren't.** The first run of "check every scope" on Midnight's docs gave **52 errors**. 44 of them were `@site/src/...`. That isn't a package: it's Docusaurus's shortcut (an **alias**) for "this website's own `src` folder". It looks exactly like `@scope/name`.
+
+The tempting fix is a list of known aliases. But every project invents its own (`@site`, `@src`, `@components`...), so the list would never be finished. Instead, docs-drift asks the authority one more question. When a package isn't found, it asks npm: "does this *scope* have any packages at all?"
+
+| Scope | Packages on npm | Meaning |
+|---|---|---|
+| `@midnight-ntwrk` | 83 | a real scope: a missing package here is an **error** |
+| `@site` | 0 | not an npm scope: probably an alias, so **info** |
+
+After that change, the same docs gave **4 errors, all real**.
+
+One exception: if *you* list a scope in `packageScopes`, the tool trusts you. A missing package there is always an error, so a typo in your own package name still fails the build.
+
+> **Lesson:** when a new kind of false alarm appears, look for one more question the authority can answer, instead of a list you'll have to maintain forever.
 
 ## Part F: Try it yourself
 
@@ -186,6 +209,7 @@ It prints `true false`. Can you say why, using Part B?
 - Versions must be compared as **numbers**, never as text.
 - docs-drift asks npm about each package **once**, and **politely** (at most 8 at a time).
 - When npm can't know the answer (like which scope is correct), people write their decision in a **setting**.
+- Unscoped names are only trusted inside **install commands**, and a scope with **no packages on npm** is probably an alias, not a missing package.
 
 ## Check your understanding
 
@@ -197,6 +221,7 @@ Answers: [answers.md](answers.md#lesson-2).
 4. Why is comparing versions as text a bug? Give the example from this lesson.
 5. Why does docs-drift have a `renames` setting instead of asking npm which name is correct?
 6. Why does the tool ask npm at most 8 questions at the same time?
+7. Why does docs-drift report `@site/src/components/Tiles` as info, but `@midnight-ntwrk/not-real` as an error?
 
 ---
 

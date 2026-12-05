@@ -140,6 +140,33 @@ Two details worth knowing:
 
   That gives the *where* and the *why*, and nothing that would confuse the reader.
 
+## Part E2: Any language, the same idea
+
+Compact isn't special. Python, JavaScript and Bash all have a tool that checks code without running it:
+
+| Language | Checker | What it checks |
+|---|---|---|
+| JavaScript | `node --check file.mjs` | the code parses |
+| Python | `python3 -m py_compile file.py` | the code parses |
+| Bash | `bash -n file.sh` | the script parses |
+
+So version 0.2.0 added a general **`samples`** check. You describe each language in the config, and docs-drift runs the same steps as for Compact: pick the blocks, write each to a temp file, run the checker, report what it says, delete the temp folder.
+
+```json
+{
+  "checks": ["samples"],
+  "samples": [
+    { "lang": "python", "command": "python3 -m py_compile {file}", "ext": ".py" }
+  ]
+}
+```
+
+`{file}` is replaced with the temp file's path. `requires` does the job the pragma does for Compact: only blocks matching it are checked, which is how fragments are skipped.
+
+Inside the code, the Compact check now **is** a samples rule with Midnight settings built in. Two copies of the same loop would drift apart over time; one shared copy can't.
+
+One safety detail: the command runs **without a shell** (Node's `execFile`). A shell would treat characters like `;` as "start another command". Without one, nothing in a sample can become a command.
+
 ## Part F: Try it yourself
 
 This course includes a tiny, complete Compact contract: `learn/examples/hello.compact`.
@@ -224,6 +251,7 @@ rm -rf ~/hello-out ~/hello-out-old ~/hello-out-new ~/typo.compact ~/typo-out
 - Many identical errors in the same place usually means **one shared cause**, often the environment.
 - **Pin your tools**, or your results depend on whose computer runs the check.
 - Before reporting a problem, **check whether the team already knows**.
+- The **`samples`** check applies the same idea to any language with a command-line checker.
 
 ## Check your understanding
 
@@ -235,6 +263,7 @@ Answers: [answers.md](answers.md#lesson-4).
 4. 29 errors all said "line 1 char 1: language version mismatch". Why was that a clue that the docs probably weren't the problem?
 5. What does `--skip-zk` do, and why is it safe for docs-drift to use it?
 6. Why does the temporary folder get deleted inside `finally`?
+7. How would you make docs-drift check the Python samples in a project's docs?
 
 ---
 

@@ -9,11 +9,13 @@ import { findDocFiles, loadDocs } from './scan.js';
 import { checkPackages } from './checks/packages.js';
 import { checkLinks } from './checks/links.js';
 import { checkCompact } from './checks/compact.js';
+import { checkSamples } from './checks/samples.js';
+import { readFileSync } from 'node:fs';
 import { SEVERITY_RANK, formatText, formatAnnotations, formatSummary, writeStepSummary } from './report.js';
 
 // A registry of checks: adding a new check means writing one function with the
 // signature (docs, config) => { findings, notes, stats } and adding it here.
-const CHECKS = { packages: checkPackages, links: checkLinks, compact: checkCompact };
+const CHECKS = { packages: checkPackages, links: checkLinks, samples: checkSamples, compact: checkCompact };
 
 const HELP = `Usage: docs-drift [paths...] [options]
 
@@ -25,7 +27,10 @@ Options:
       --format <fmt>     text (default), json, or github (annotations + job summary)
       --fail-on <level>  error (default), warning, info, or none
   -v, --verbose          Show info-level findings and every location
+      --version          Print the docs-drift version
   -h, --help             Show this help
+
+Docs: https://github.com/Gutopro/docs-drift-checker#readme
 `;
 
 async function main() {
@@ -38,9 +43,14 @@ async function main() {
       'fail-on': { type: 'string' },
       verbose: { type: 'boolean', short: 'v', default: false },
       help: { type: 'boolean', short: 'h', default: false },
+      version: { type: 'boolean', default: false },
     },
   });
   if (values.help) return void console.log(HELP);
+  if (values.version) {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    return void console.log(pkg.version);
+  }
 
   const config = await loadConfig(values.config, {
     include: positionals.length ? positionals : undefined,

@@ -10,7 +10,7 @@
 # We have a plain Node CLI with zero dependencies, so composite is the simplest fit.
 
 name: docs-drift
-description: Catch documentation drift, such as renamed or deprecated npm packages, stale version pins, broken relative links, and Compact samples that no longer compile.
+description: Catch documentation drift in Markdown/MDX docs, such as missing or deprecated npm packages, stale version pins, broken relative links, and code samples that no longer compile.
 author: Nicholas Igber
 branding:
   icon: book-open
@@ -26,7 +26,7 @@ inputs:
     required: false
     default: .docs-drift.json
   checks:
-    description: Comma-separated checks to run (packages, links, compact). Defaults to the config file.
+    description: Comma-separated checks to run (packages, links, samples, compact). Defaults to the config file.
     required: false
     default: ''
   fail-on:

@@ -6,6 +6,9 @@
 //   2. install commands:  npm install @midnight-ntwrk/wallet@4.0.0
 //   3. package.json:      "@midnight-ntwrk/compact-runtime": "^0.9.0"
 //
+// Scoped names (@scope/name) are found anywhere: nothing else looks like them.
+// Unscoped names (react) are only trusted inside install commands: see extractInstallRefs.
+//
 // For each package we fetch its metadata once and report:
 //   error    the package does not exist on npm (typo, renamed, or never published)
 //   error    a pinned version does not exist
@@ -17,10 +20,18 @@ import { parseVersion, compareVersions, isBreakingBehind } from '../semver.js';
 
 const REGISTRY = 'https://registry.npmjs.org';
 
-/** Build the regular expressions for the configured scopes, e.g. ["@midnight-ntwrk"]. */
+// What any npm scope looks like: "@" then a lowercase name. Used for the "*" setting.
+const ANY_SCOPE = '@[a-z0-9][a-z0-9._-]*';
+
+/**
+ * Build the regular expressions for the configured scopes, e.g. ["@midnight-ntwrk"].
+ * "*" means "every scope": any @scope/name in the docs is checked.
+ */
 function buildPatterns(scopes) {
   // Escape regex special characters in the scope name (the "-" and "." matter here).
-  const scopeAlt = scopes.map((s) => s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|');
+  const scopeAlt = scopes.includes('*')
+    ? ANY_SCOPE
+    : scopes.map((s) => s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|');
   return {
     // (scope)/(name) optionally followed by @(version)
     inline: new RegExp(`(?<![\\w/])(${scopeAlt})/([a-z0-9][a-z0-9._-]*)(?:@(\\d[0-9A-Za-z.+-]*))?`, 'g'),
@@ -31,6 +42,44 @@ function buildPatterns(scopes) {
 
 /** Clean trailing punctuation that prose often glues onto a name: "see @x/y." */
 const trimTail = (s) => s?.replace(/[.\-_]+$/, '');
+
+/** From a range like "^0.9.0" or "~1.2.3-rc.1", keep the version itself; "latest" -> null. */
+const versionFrom = (range) => range?.match(/\d+\.\d+\.\d+[0-9A-Za-z.+-]*/)?.[0] ?? null;
+
+// Unscoped names ("react", "express") look like ordinary words, so we can't search
+// prose for them: "react to the change" would become a package. We only trust them
+// where nothing *but* a package can appear: right after an install command.
+//   npm install / npm i / npm add, pnpm add / install, yarn add, yarn global add, bun add
+// npx is left out on purpose: it takes a *command* name, which isn't always the
+// package name. `npx tsc` runs TypeScript, but "tsc" on npm is an unrelated package.
+const INSTALL = /(?:^|[\s;&|(`$])(?:npm|pnpm|bun)\s+(?:install|i|add)\s+([^\n;&|`#>]*)|(?:^|[\s;&|(`$])yarn\s+(?:global\s+)?add\s+([^\n;&|`#>]*)/g;
+// A valid unscoped npm name, optionally with @version: lowercase, no slash.
+const UNSCOPED = /^([a-z0-9][a-z0-9._-]*)(?:@(.+))?$/;
+// Same CommonMark inline-code rule as links.js: N backticks open, exactly N close.
+const INLINE_CODE = /(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/g;
+
+/**
+ * Find unscoped packages named in install commands, in code blocks or inline code.
+ * Scoped names are skipped here: the scope patterns above already handle them.
+ */
+export function extractInstallRefs(doc) {
+  const refs = [];
+  doc.lines.forEach((text, i) => {
+    // In a code block, the whole line is code. In prose, only `inline code` is.
+    const snippets = doc.inCode[i] ? [text] : [...text.matchAll(INLINE_CODE)].map((m) => m[2]);
+    for (const snippet of snippets) {
+      for (const m of snippet.matchAll(INSTALL)) {
+        const tokens = (m[1] ?? m[2]).trim().split(/\s+/).filter((t) => t && !t.startsWith('-') && t !== '\\');
+        for (const token of tokens) {
+          const u = token.match(UNSCOPED); // skips @scoped, ./paths, git URLs, <placeholders>, $VARS
+          if (!u || token.includes('=')) continue;
+          refs.push({ name: u[1], version: versionFrom(u[2]), file: doc.file, line: i + 1 });
+        }
+      }
+    }
+  });
+  return refs;
+}
 
 /**
  * Pull every package reference out of the parsed docs.
@@ -46,9 +95,7 @@ export function extractPackageRefs(docs, scopes) {
 
       for (const m of text.matchAll(manifest)) {
         const name = `${m[1]}/${m[2]}`;
-        // From a range like "^0.9.0" or "~1.2.3-rc.1", keep the version itself.
-        const version = m[3].match(/\d+\.\d+\.\d+[0-9A-Za-z.+-]*/)?.[0] ?? null;
-        refs.push({ name, version, file: doc.file, line: i + 1 });
+        refs.push({ name, version: versionFrom(m[3]), file: doc.file, line: i + 1 });
         seen.add(name);
       }
 
@@ -77,6 +124,18 @@ export async function fetchPackageInfo(name, fetchImpl = fetch) {
   if (!res.ok) throw new Error(`npm registry returned HTTP ${res.status} for ${name}`);
   const body = await res.json();
   return { exists: true, latest: body['dist-tags']?.latest ?? null, versions: body.versions ?? {} };
+}
+
+/**
+ * Does this scope have any public packages at all? Asked only when a package in it
+ * wasn't found. A scope with none isn't an npm scope: it's usually a path alias
+ * (Docusaurus's "@site/src/...", a TypeScript "@src/...") or a private registry.
+ */
+export async function scopeHasPackages(scope, fetchImpl = fetch) {
+  const url = `${REGISTRY}/-/v1/search?text=scope:${encodeURIComponent(scope.slice(1))}&size=1`;
+  const res = await fetchImpl(url);
+  if (!res.ok) throw new Error(`npm search returned HTTP ${res.status} for ${scope}`);
+  return (await res.json()).total > 0;
 }
 
 /** Run `worker` over `items` with at most `limit` running at once (be polite to npm). */
@@ -110,8 +169,11 @@ export function applyRename(name, renames = {}) {
   return match ? renames[match] + name.slice(match.length) : null;
 }
 
-/** Turn refs + registry info into findings. Pure function: easy to unit-test. */
-export function evaluateRefs(refs, infoByName, renames = {}) {
+/**
+ * Turn refs + registry info into findings. Pure function: easy to unit-test.
+ * `notOnNpm` holds scopes with no public packages (see scopeHasPackages).
+ */
+export function evaluateRefs(refs, infoByName, renames = {}, notOnNpm = new Set()) {
   const findings = [];
   const add = (ref, severity, rule, message) =>
     findings.push({ check: 'packages', rule, severity, file: ref.file, line: ref.line, package: ref.name, message });
@@ -125,6 +187,11 @@ export function evaluateRefs(refs, infoByName, renames = {}) {
     const info = infoByName.get(ref.name);
     if (!info) continue; // lookup failed: reported separately as a check error
 
+    const scope = ref.name.startsWith('@') ? ref.name.split('/')[0] : null;
+    if (!info.exists && notOnNpm.has(scope)) {
+      add(ref, 'info', 'scope-not-on-npm', `${scope} has no packages on npm, so ${ref.name} looks like a path alias or a private package (add it to ignorePackages to hide this)`);
+      continue;
+    }
     if (!info.exists) {
       add(ref, 'error', 'package-not-found', `${ref.name} does not exist on npm (renamed, misspelled, or unpublished?)`);
       continue;
@@ -164,7 +231,9 @@ export async function checkPackages(docs, config, { fetchImpl = fetch } = {}) {
   const ignore = (config.ignorePackages ?? []).map(
     (p) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'),
   );
-  const refs = extractPackageRefs(docs, config.packageScopes).filter((r) => !ignore.some((re) => re.test(r.name)));
+  const found = extractPackageRefs(docs, config.packageScopes ?? ['*']);
+  if (config.installCommands !== false) found.push(...docs.flatMap(extractInstallRefs));
+  const refs = found.filter((r) => !ignore.some((re) => re.test(r.name)));
   const names = [...new Set(refs.map((r) => r.name))];
 
   const infoByName = new Map();
@@ -177,5 +246,23 @@ export async function checkPackages(docs, config, { fetchImpl = fetch } = {}) {
     }
   });
 
-  return { findings: evaluateRefs(refs, infoByName, config.renames), notes: problems, stats: { references: refs.length, packages: names.length } };
+  // A missing package in a scope you listed is a real error. In a scope matched only
+  // by "*", first ask whether that scope exists on npm at all, so path aliases like
+  // "@site/src" aren't reported as missing packages.
+  const listed = new Set(config.packageScopes ?? ['*']);
+  const unlistedScopes = [...new Set(
+    names.filter((n) => n.startsWith('@') && infoByName.get(n)?.exists === false)
+      .map((n) => n.split('/')[0])
+      .filter((s) => !listed.has(s)),
+  )];
+  const notOnNpm = new Set();
+  await mapLimit(unlistedScopes, 4, async (scope) => {
+    try {
+      if (!(await scopeHasPackages(scope, fetchImpl))) notOnNpm.add(scope);
+    } catch (err) {
+      problems.push(`could not look up scope ${scope}: ${err.message}`); // fall back to reporting errors
+    }
+  });
+
+  return { findings: evaluateRefs(refs, infoByName, config.renames, notOnNpm), notes: problems, stats: { references: refs.length, packages: names.length } };
 }

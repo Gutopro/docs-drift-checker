@@ -1,0 +1,10 @@
+{
+  "include": ["docs", "README.md"],
+  "exclude": ["node_modules", ".git", "build", "CHANGELOG.md"],
+  "checks": ["packages", "links", "samples"],
+  "samples": [
+    { "lang": ["js", "javascript"], "command": "node --check {file}", "ext": ".mjs" },
+    { "lang": ["python", "py"], "command": "python3 -m py_compile {file}", "ext": ".py" },
+    { "lang": ["bash", "sh"], "command": "bash -n {file}", "ext": ".sh" }
+  ]
+}

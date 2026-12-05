@@ -10,11 +10,13 @@ import { readFile } from 'node:fs/promises';
 export const DEFAULTS = {
   include: ['.'],
   exclude: ['node_modules', '.git', 'build', '.docusaurus'],
-  packageScopes: ['@midnight-ntwrk', '@midnightntwrk'],
+  packageScopes: ['*'], // "*" = every @scope/name; or list your own, e.g. ["@acme"]
+  installCommands: true, // also check unscoped names in `npm install x`, `yarn add x`, etc.
   ignorePackages: [],
   renames: {}, // { "@old-scope/prefix-": "@new-scope/prefix-" }
   checks: ['packages', 'links'], // "compact" is opt-in: it needs the compiler installed
   compactCommand: 'compact compile',
+  samples: [], // the "samples" check: [{ lang, command, ext, requires }]: see README
   ignoreMarkers: ['docs-drift-ignore', 'nocompile'], // fence words that skip a sample
   failOn: 'error', // exit with code 1 if any finding is at least this severe
 };

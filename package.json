@@ -1,7 +1,7 @@
 {
   "name": "docs-drift",
-  "version": "0.1.0",
-  "description": "Catch documentation drift: deprecated or renamed npm packages, stale version pins, broken relative links, and code samples that no longer compile.",
+  "version": "0.2.0",
+  "description": "Catch documentation drift: missing, deprecated, or outdated npm packages, broken relative links, and code samples that no longer compile.",
   "type": "module",
   "bin": {
     "docs-drift": "src/cli.js"
@@ -16,9 +16,28 @@
   "keywords": [
     "documentation",
     "docs-as-code",
-    "linter",
+    "docs-linter",
+    "link-checker",
+    "npm",
+    "code-samples",
     "github-action",
+    "markdown",
+    "mdx",
     "midnight"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Gutopro/docs-drift-checker.git"
+  },
+  "homepage": "https://github.com/Gutopro/docs-drift-checker#readme",
+  "bugs": {
+    "url": "https://github.com/Gutopro/docs-drift-checker/issues"
+  },
+  "files": [
+    "src",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ]
 }
