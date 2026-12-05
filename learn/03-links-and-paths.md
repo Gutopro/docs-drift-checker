@@ -102,11 +102,11 @@ Then an automatic copying process (a **sync**) copies the pages into the Midnigh
 
 > It's like copying directions that say "two doors down from the bakery" into a different town. The directions didn't change; the town did.
 
-That's why PR #1753 did **two** things:
-1. Fixed the two links on the pages, so the website is correct today.
-2. Changed the copying process so it rewrites the link after every copy. Otherwise the next copy would put the broken link straight back.
+So where do you fix it? Not by editing the two pages: the next copy overwrites them and the broken link comes straight back. The real cause is in the copying process, and that lives in the **Compact** repository, which the Compact team owns. (They are adding link rewriting to it in LFDT-Minokawa/compact#1006.)
 
-> **Lesson:** fix the cause, not just the symptom. If you fix only what you can see, the problem comes back.
+That's why PR #1753 ended up as a **redirect**. A redirect is a rule on the website that says "anyone who asks for `/ledger-adt.mdx`, send them to `/compact/reference/ledger-adt`". It lives in the site's `vercel.json`, which the copy never touches, so it keeps working after every sync until the link is fixed at the source.
+
+> **Lesson:** fix the cause, not just the symptom, and fix it **where it lives**. If the cause is in someone else's project, fix it there (or ask them to), and add a fix in your own project that the next copy can't undo.
 
 ## Part D: Which links docs-drift checks
 
@@ -199,7 +199,7 @@ The first one says "No such file or directory". The second one prints its path. 
 - A **path** gives directions to a file. `./` means this folder, and `../` means one folder up.
 - **Relative** links start from the page's own folder.
 - The #1753 link was correct where it was written, and broke when it was **copied** to a different layout.
-- Fixing the cause (the copying process), not only the symptom (the page), stops it coming back.
+- Editing a copied page is undone by the next copy. Fix the cause at its source, and protect readers in the meantime with something the copy can't overwrite (here, a redirect).
 - docs-drift checks only links it can verify **exactly**: relative `.md`/`.mdx` file links.
 - Checking **every** file catches links broken by a *moved target*, which per-change checking misses.
 
@@ -209,7 +209,7 @@ Answers: [answers.md](answers.md#lesson-3).
 
 1. Standing in `docs/compact/standard-library/`, where does `../../ledger-adt.mdx` point? Show each step.
 2. Why was that link correct in the Compact compiler's repository?
-3. PR #1753 changed both the pages and the copying process. What would happen if it changed only the pages?
+3. Why did PR #1753 end up adding a redirect instead of editing the two pages?
 4. Why doesn't docs-drift check `https://` links on every change?
 5. The Midnight team already checked links. Why didn't their check catch this one?
 

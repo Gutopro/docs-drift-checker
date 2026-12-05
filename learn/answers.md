@@ -27,7 +27,7 @@ Try each question yourself **before** reading the answer. If your answer is diff
 
 1. From `docs/compact/standard-library/`: `../` goes to `docs/compact/`, a second `../` goes to `docs/`, then `ledger-adt.mdx` gives `docs/ledger-adt.mdx`, which **doesn't exist**. *(Part C)*
 2. **Why was it correct in the compiler's repository?** There, the page sits in `doc/api/CompactStandardLibrary/`. Two steps up is `doc/`, and `doc/ledger-adt.mdx` exists. *(Part C)*
-3. **What if the PR changed only the pages?** The next automatic copy deletes and re-copies the pages, which would bring the broken link straight back. *(Part C)*
+3. **Why a redirect?** The next automatic copy overwrites the pages, which would bring the broken link straight back. The copy itself belongs to the Compact repository. A redirect in `vercel.json` is never touched by the copy, so it keeps readers safe until the link is fixed at the source. *(Part C)*
 4. **Why not check `https://` links on every change?** Other people's websites go up and down, and some block automatic checkers. That causes false alarms that have nothing to do with the change. *(Part D)*
 5. **Why didn't the team's check catch it?** It only checks files a pull request changes. Nobody changed the page containing the link; its *target* moved. *(Part D)*
 
@@ -73,7 +73,7 @@ Try each question yourself **before** reading the answer. If your answer is diff
 
 1. **Fork vs branch:** a fork is your own copy of someone else's whole repository on GitHub. A branch is a separate line of work *inside* a repository. *(Parts A, B)*
 2. **Why read the rules and search first?** To follow how the maintainers want contributions made, to avoid duplicating work, and because searching taught us the pages were copied from elsewhere. *(Part C, Steps 1–2)*
-3. **Why 3 files?** Fixing only the 2 pages would be undone by the next automatic copy. The third file (`apis.yml`) fixes the cause. *(Part C, Step 4)*
-4. **The three checks:** 0 broken links after the change; the exact new workflow line reproduces the fix byte for byte; `apis.yml` is still valid YAML. *(Part C, Step 6)*
+3. **Why only `vercel.json`?** The page edits would be lost at the next sync, and `apis.yml` isn't the sync that runs. The real sync is in the Compact repository, where that team is fixing the link. A redirect is the fix this repository can own, and it survives syncs. *(Part C, Steps 4–7)*
+4. **The checks:** `vercel.json` still parses as valid JSON; no other redirect uses the source `/ledger-adt.mdx`; existing redirects already point at the same destination. *(Part C, Step 7)*
 5. **Why an issue?** Adding a check to their CI is the maintainers' decision. An issue lets them agree before anyone builds it. *(Part D)*
 6. No written answer. Say it out loud to someone, or record yourself. It gets easier each time.

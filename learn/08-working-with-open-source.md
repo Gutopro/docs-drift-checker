@@ -74,46 +74,55 @@ The repository already had a sample compiler (`compile-doc-samples.yml`) and two
 
 > **Why:** before you propose something, know what exists. The genuinely useful contribution is the **gap**, not a duplicate.
 
-### Step 4: Find the root cause
+### Step 4: Look for the root cause (and get it partly wrong)
 
-We followed the trail:
-1. The workflow file `apis.yml` **deletes and re-copies** the standard library pages from the Compact compiler repository.
-2. In that repository, the link `../../ledger-adt.mdx` is correct (Lesson 3, Part C).
-3. The copy lands in a different folder layout, which breaks the link.
+We knew the pages were copied in, and that the link is correct in the Compact repository (Lesson 3, Part C). Then we went looking for the copy step, and found a workflow file in the Midnight docs repository, `apis.yml`, that copies those pages. We **assumed** that was the sync.
 
-> **Why:** if we had only fixed the pages, the next copy would have broken them again.
+It wasn't. We never checked that `apis.yml` actually ran that step successfully, and we never looked for a sync on the **Compact** side. The copy that really runs is `generate-docs.yml` in the Compact repository.
 
-### Step 5: Make the smallest correct change
+> **Why this matters:** "I found a file that does X" is not the same as "this file is what does X". Follow the trail to **who actually writes the files**, and confirm it runs.
 
-The PR changes exactly 3 files and 6 lines:
-- 2 lines: fix the links on the two pages (so the website is correct **now**)
-- 4 lines in `apis.yml`: after copying, rewrite the link automatically (so it **stays** correct)
+### Step 5: The first version of the PR
 
-> **Why:** small PRs are easy to review and quick to merge. A PR that also "tidies up" other things is harder to say yes to.
+Based on that assumption, the first version changed 3 files:
+- 2 lines: fix the links on the two pages
+- 4 lines in `apis.yml`: rewrite the link after each copy
 
-### Step 6: Prove it works
+docs-drift reported **0** broken links afterwards (2 before), and `apis.yml` was still valid YAML. The evidence was real, but it proved the wrong fix: the page edits would be lost at the next real sync, and the `apis.yml` change was on a step that never got as far as running it.
 
-Three checks before opening the PR:
-1. docs-drift reported **0** broken links in `docs/compact` (2 before the change).
-2. We ran the **exact** new line from `apis.yml` on the original files. The result was identical, byte for byte, to our fix, so the next copy will produce the same correct result.
-3. We confirmed `apis.yml` is still valid YAML.
+### Step 6: Review: the maintainer knew something we didn't
 
-> **Why:** "I think it works" isn't enough. Show the evidence in the PR, so reviewers don't have to redo your work.
+A maintainer (oduameh) reviewed it. They confirmed the bug (both links 404 on the live site), then explained the catch:
+- The pages are copied by the Compact repository's sync, not by `apis.yml`, so edits here last only until the next sync.
+- The Compact team was already adding link rewriting to that sync (LFDT-Minokawa/compact#1006), and the maintainer offered to ask them to cover this link.
+- What **this** repository can do is add a redirect in `vercel.json`, the same way `/compact/writing.mdx` is already redirected.
 
-### Step 7: Write a description that answers the reviewer's questions
+> **Why:** maintainers know their project's history and plumbing better than any contributor. A review isn't a verdict on you; it's free expert knowledge.
 
-The PR description (using their template) answers, in order:
-- **What** does it fix?
-- **Why** did it break? (Copied into a different folder layout.)
-- **Why** wasn't it caught? (Only changed files get checked.)
-- **What** exactly changed, and why that target?
-- **How** was it verified? (Honest, including the one checklist item **not** done: a local preview of the site, with the checks done instead.)
+### Step 7: Change the PR, in new commits
+
+We said thanks, admitted the mistake plainly, and switched the PR over **without force-pushing**:
+- `d5e24d8` reverts the page edits and the `apis.yml` lines
+- `17f6b8f` adds the redirect next to the existing `/compact/writing.mdx` one, in the same format
+
+The PR now changes **1 file, 5 lines**. The checks were done again for the new change: `vercel.json` still parses as valid JSON, no other redirect uses the source `/ledger-adt.mdx`, and existing redirects already point at the same destination.
+
+> **Why:** the smallest change that works **in this repository** wins. The full fix belongs to the Compact team; this PR protects readers until then.
+
+### Step 8: Rewrite the description to match
+
+The PR description (using their template) was rewritten for the new change. It answers, in order:
+- **What** is broken? (The link resolves to `/ledger-adt.mdx`, which 404s.)
+- **Why** did it break? (Copied by `generate-docs.yml` into a different folder layout.)
+- **What** does this PR change? (One redirect, and why it survives syncs.)
+- **What** happened to the earlier commits? (Reverted following review, and why.)
+- **How** was it verified? (Honest, including the one checklist item **not** done: a local preview, which can't exercise Vercel redirects anyway, with the checks done instead.)
 
 Read the real one: https://github.com/midnightntwrk/midnight-docs/pull/1753
 
-### Step 8: Wait, respond, and don't force-push
+### Step 9: The waiting parts
 
-After opening it:
+Along the way:
 - **CLA** (Contributor License Agreement, a legal agreement that lets the project use your contribution): already signed from earlier PRs, so it passed.
 - Their checks showed "action required": GitHub makes a maintainer approve automated runs for PRs from forks. That's normal.
 - **Vercel failed**: Vercel builds a preview of the website, and it needs permission for PRs from forks. Another contributor's PR showed the same thing, so it wasn't caused by us.
@@ -144,13 +153,14 @@ The issue was also written carefully:
 1. **Never guess; ask the authority**: npm, the disk, the compiler.
 2. **Knowing what not to report** is as important as what to report.
 3. **When the data can't decide, write the human decision down** in settings.
-4. **Fix the cause, not just the symptom.**
+4. **Fix the cause, not just the symptom**, and find out who actually owns the cause before changing it.
 5. **Pin your tools**, or results depend on whose computer runs them.
 6. **The environment can be the bug.** Many identical errors point to one shared cause.
 7. **Check what the team already knows** before reporting.
 8. **Adopt existing conventions** (`nocompile`), don't invent new ones.
 9. **Verify your own examples**: a docs tool's own docs must be correct too.
 10. **Small, proven, well-explained changes** get merged.
+11. **Treat review as information.** Say what you got wrong, change the PR, and thank the reviewer.
 
 ## Part F: Explaining it in an interview (60 seconds)
 
@@ -158,7 +168,7 @@ Practise saying this out loud until it sounds like you, then put it into your ow
 
 > "Docs drift is the gap between what documentation says and what's actually true. Packages get renamed, compilers change, pages move, and nobody gets an error message, so readers just get stuck. I built docs-drift, a zero-dependency command-line tool and GitHub Action that checks every claim it can verify against the real source of truth: npm for package names and versions, the filesystem for links, and the actual compiler for code samples.
 >
-> On the Midnight docs it found links that an automatic sync had silently broken. Their existing link check only looked at files a PR changed, so a link whose *target* moved was never re-checked. I traced it to the sync script and fixed both the pages and the script, in PR #1753.
+> On the Midnight docs it found links that an automatic sync had silently broken. Their existing link check only looked at files a PR changed, so a link whose *target* moved was never re-checked. My first fix edited the pages and what I thought was the sync script, but a maintainer pointed out the real sync lives in the Compact repository, where that team was already fixing it. So I changed PR #1753 to a redirect that protects readers until then. The lesson I took away: find out who actually writes a file before you fix it.
 >
 > The hardest part wasn't finding problems; it was not reporting false ones. Release notes, private example packages, deliberately failing samples, and even my own outdated compiler all looked like bugs. I handled each with explicit settings instead of hidden guesses, because a checker people stop trusting gets switched off."
 
@@ -168,6 +178,7 @@ Practise saying this out loud until it sounds like you, then put it into your ow
 - "How do you test something that talks to the internet?" → Lesson 7, Part D
 - "Tell me about a security issue in CI." → Lesson 6, Part E
 - "Tell me about a contribution to someone else's project." → this lesson, Part C
+- "Tell me about a time you were wrong." → this lesson, Part C, Steps 4–7
 
 ## Part G: Try it yourself
 
@@ -192,9 +203,15 @@ git log --oneline -1 guto-fix-stdlib-ledger-adt-link
 git show guto-fix-stdlib-ledger-adt-link
 ```
 
-Lines starting with `-` were removed; lines starting with `+` were added. Find the two link fixes and the 4 new lines in `apis.yml`.
+Lines starting with `-` were removed; lines starting with `+` were added. That shows only the latest commit, the redirect. To see the whole story, commit by commit, run:
 
-**Step 3. Read the real PR** in your browser: https://github.com/midnightntwrk/midnight-docs/pull/1753. Compare the description with Part C, Step 7.
+```bash
+git log -p -3 guto-fix-stdlib-ledger-adt-link
+```
+
+Find the first fix (pages and `apis.yml`), the commit that undoes it, and the 5 new lines in `vercel.json`.
+
+**Step 3. Read the real PR** in your browser: https://github.com/midnightntwrk/midnight-docs/pull/1753. Compare the description with Part C, Step 8, and read the maintainer's review.
 
 **Step 4. Read the issue draft:**
 
@@ -220,8 +237,8 @@ Answers: [answers.md](answers.md#lesson-8).
 
 1. What's the difference between a fork and a branch?
 2. Why did we read `CONTRIBUTING.md` and search existing PRs before changing anything?
-3. PR #1753 changes 3 files. Why not just the 2 pages with the broken link?
-4. Name the three checks that were done before opening the PR.
+3. The first version of PR #1753 edited the 2 pages and `apis.yml`. Why did it end up changing only `vercel.json`?
+4. Name the checks done for the redirect version of the PR.
 5. Why is the npm-check proposal an issue and not a pull request?
 6. Say the 60-second interview explanation out loud, in your own words, without reading it.
 
