@@ -74,7 +74,7 @@ export function extractInstallRefs(doc) {
         for (const token of tokens) {
           const u = token.match(UNSCOPED); // skips @scoped, ./paths, git URLs, <placeholders>, $VARS
           if (!u || token.includes('=')) continue;
-          refs.push({ name: u[1], version: versionFrom(u[2]), file: doc.file, line: i + 1 });
+          refs.push({ name: u[1], version: versionFrom(u[2]), file: doc.file, line: i + 1, text, inCode: true });
         }
       }
     }
@@ -84,26 +84,29 @@ export function extractInstallRefs(doc) {
 
 /**
  * Pull every package reference out of the parsed docs.
- * Returns [{ name, version|null, file, line }].
+ * Returns [{ name, version|null, file, line, text, inCode }]. `inCode` is true when
+ * the line is something readers copy: a code block, or an install command.
  */
 export function extractPackageRefs(docs, scopes) {
   const { inline, manifest } = buildPatterns(scopes);
   const refs = [];
+  const installLine = new RegExp(INSTALL.source); // no "g" flag: .test() keeps no state
 
   for (const doc of docs) {
     doc.lines.forEach((text, i) => {
       const seen = new Set(); // avoid double-counting a ref matched by both patterns
+      const at = { file: doc.file, line: i + 1, text, inCode: doc.inCode[i] || installLine.test(text) };
 
       for (const m of text.matchAll(manifest)) {
         const name = `${m[1]}/${m[2]}`;
-        refs.push({ name, version: versionFrom(m[3]), file: doc.file, line: i + 1 });
+        refs.push({ name, version: versionFrom(m[3]), ...at });
         seen.add(name);
       }
 
       for (const m of text.matchAll(inline)) {
         const name = `${m[1]}/${trimTail(m[2])}`;
         if (seen.has(name)) continue;
-        refs.push({ name, version: trimTail(m[3]) ?? null, file: doc.file, line: i + 1 });
+        refs.push({ name, version: trimTail(m[3]) ?? null, ...at });
       }
     });
   }
@@ -208,6 +211,26 @@ export function applyRename(name, renames = {}) {
   return match ? renames[match] + name.slice(match.length) : null;
 }
 
+// Words that show a line already knows the package is old: it's warning readers,
+// or telling them to remove it.
+const AWARE = /\b(deprecat\w*|legacy|migrat\w*|renamed|replac\w*|supersed\w*|no longer|uninstall|(?:npm|pnpm|yarn|bun) (?:rm|remove))\b/i;
+// Pages whose whole topic is moving from an old version to a new one.
+const MIGRATION_PAGE = /migrat|upgrad|changelog|release[-_ ]?notes/i;
+
+/**
+ * An old or deprecated package is a problem when the docs tell readers to install
+ * or import it. It isn't when the docs are *talking about* it: explaining a
+ * deprecation, guiding a migration, or naming it in a sentence. Returns why this
+ * reference is probably intentional, or null if it's a real problem.
+ * Exported so it can be unit-tested.
+ */
+export function whyIntentional(ref) {
+  if (MIGRATION_PAGE.test(ref.file ?? '')) return 'on a migration or upgrade page';
+  if (AWARE.test(ref.text ?? '')) return 'the line already discusses the change';
+  if (ref.inCode === false) return 'named in text, not installed or imported';
+  return null;
+}
+
 /**
  * Turn refs + registry info into findings. Pure function: easy to unit-test.
  * `explained` maps missing package names to a finding that explains them (see explainMissing).
@@ -216,6 +239,12 @@ export function evaluateRefs(refs, infoByName, renames = {}, explained = new Map
   const findings = [];
   const add = (ref, severity, rule, message) =>
     findings.push({ check: 'packages', rule, severity, file: ref.file, line: ref.line, package: ref.name, message });
+  // For "it's old" warnings, check whether the docs mean it. If so, keep the finding
+  // as info (visible with --verbose) instead of a warning, and say why.
+  const addOld = (ref, rule, message) => {
+    const why = whyIntentional(ref);
+    add(ref, why ? 'info' : 'warning', rule, why ? `${message} (shown as info: ${why})` : message);
+  };
 
   for (const ref of refs) {
     const renamed = applyRename(ref.name, renames);
@@ -238,7 +267,7 @@ export function evaluateRefs(refs, infoByName, renames = {}, explained = new Map
 
     const latestMeta = info.versions[info.latest];
     if (latestMeta?.deprecated) {
-      add(ref, 'warning', 'package-deprecated', `${ref.name} is deprecated: "${latestMeta.deprecated}"`);
+      addOld(ref, 'package-deprecated', `${ref.name} is deprecated: "${latestMeta.deprecated}"`);
     }
 
     if (!ref.version) continue;
@@ -248,16 +277,12 @@ export function evaluateRefs(refs, infoByName, renames = {}, explained = new Map
       continue;
     }
     if (pinned.deprecated && !latestMeta?.deprecated) {
-      add(ref, 'warning', 'version-deprecated', `${ref.name}@${ref.version} is deprecated: "${pinned.deprecated}"`);
+      addOld(ref, 'version-deprecated', `${ref.name}@${ref.version} is deprecated: "${pinned.deprecated}"`);
     }
     if (parseVersion(ref.version) && parseVersion(info.latest) && compareVersions(ref.version, info.latest) < 0) {
-      const breaking = isBreakingBehind(ref.version, info.latest);
-      add(
-        ref,
-        breaking ? 'warning' : 'info',
-        'version-behind',
-        `${ref.name}@${ref.version} is behind latest ${info.latest}${breaking ? ' (breaking release)' : ''}`,
-      );
+      const message = `${ref.name}@${ref.version} is behind latest ${info.latest}`;
+      if (isBreakingBehind(ref.version, info.latest)) addOld(ref, 'version-behind', `${message} (breaking release)`);
+      else add(ref, 'info', 'version-behind', message);
     }
   }
   return findings;

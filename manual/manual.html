@@ -101,7 +101,7 @@
 <!-- ============ COVER ============ -->
 <section class="cover">
   <div class="band">
-    <p class="kicker">User Manual · Version 0.2.0</p>
+    <p class="kicker">User Manual · Version 0.3.0</p>
     <h1>docs-drift</h1>
     <p class="sub">Catch documentation drift before your readers do.</p>
   </div>
@@ -282,7 +282,7 @@ Scanned 3 files. 0 errors, 0 warnings.</pre>
     <tr><th style="width:27%">Rule</th><th style="width:36%">What it means</th><th>What to do</th></tr>
     <tr><td><span class="sym e">✖</span> <code>package-not-found</code></td><td>npm has no package with this name.</td><td>Check the spelling. Search npmjs.com for its new name. If it's a private package, add it to <code>ignorePackages</code> (Chapter 5).</td></tr>
     <tr><td><span class="sym e">✖</span> <code>version-not-found</code></td><td>The package exists, but never had the version the docs mention.</td><td>Use a version that exists. The message tells you the latest one.</td></tr>
-    <tr><td><span class="sym w">⚠</span> <code>package-deprecated</code></td><td>The package's authors have retired it. Their message is included.</td><td>Follow their message, which usually names the replacement.</td></tr>
+    <tr><td><span class="sym w">⚠</span> <code>package-deprecated</code></td><td>The package's authors have retired it. Their message is included.</td><td>Follow their message, which usually names the replacement. (Only a warning where readers install or import it; see the tip below.)</td></tr>
     <tr><td><span class="sym w">⚠</span> <code>version-deprecated</code></td><td>That particular version was retired, often for a security problem.</td><td>Move the docs to a newer version.</td></tr>
     <tr><td><span class="sym w">⚠</span> <code>version-behind</code></td><td>A newer version exists, and it's a big ("breaking") change, so the docs may no longer work.</td><td>Update the docs and try the steps with the new version. As <span class="sym i">ℹ</span> info, the newer version is a small change.</td></tr>
     <tr><td><span class="sym w">⚠</span> <code>package-renamed</code></td><td>You told docs-drift this package moved (the <code>renames</code> setting).</td><td>Use the new name shown in the message.</td></tr>
@@ -292,6 +292,11 @@ Scanned 3 files. 0 errors, 0 warnings.</pre>
     <tr><td><span class="sym e">✖</span> <code>compile-failed</code></td><td>A Compact contract doesn't compile (Midnight only).</td><td>See Chapter 8.</td></tr>
     <tr><td><span class="sym i">ℹ</span> <code>compile-skipped</code></td><td>A Compact example uses another file that isn't in the docs, so it can't be checked alone.</td><td>Nothing to fix.</td></tr>
   </table>
+
+  <div class="box tip">
+    <span class="t">Old packages are only a warning where readers copy them</span>
+    <p>Telling readers to install a retired package is a problem. Explaining that it's retired is good documentation. So "deprecated" and "behind" findings are warnings only in code blocks and install commands. They become <span class="sym i">ℹ</span> info, with the reason in brackets, on migration and upgrade pages, on lines that already mention the change ("deprecated", "legacy", "replace", <code>npm uninstall</code>…), and where the package is only named in a sentence.</p>
+  </div>
 
   <h3>The exit code</h3>
   <p>When docs-drift finishes, it gives the computer a number called the <strong>exit code</strong>. You won't normally see it, but automated systems like GitHub use it to decide pass or fail.</p>
@@ -528,7 +533,8 @@ jobs:
     <tr><td><code>no "samples" rules in the config</code></td><td>You turned on <code>samples</code> but didn't add any language rules. See Chapter 6.</td></tr>
     <tr><td>A correct code example is reported as failing</td><td>It's probably a fragment, or it needs other code. Mark it <code>nocompile</code>, or use <code>requires</code>. (Chapter 6)</td></tr>
     <tr><td>A link that works on the website is reported as broken</td><td>docs-drift checks the file on disk, not the website. The site may be using a redirect, or the page may be copied in from elsewhere at build time. Link to the file's real location if you can.</td></tr>
-    <tr><td>Lots of <code>version-behind</code> warnings in release notes</td><td>Release notes describe the past on purpose. Add their folder to <code>exclude</code>.</td></tr>
+    <tr><td>Lots of <code>version-behind</code> warnings in release notes</td><td>Release notes describe the past on purpose. Pages with <code>changelog</code> or <code>release-notes</code> in their path already get info instead. For other folders, add them to <code>exclude</code>.</td></tr>
+    <tr><td>A version is old on purpose (pinned for compatibility)</td><td>Put <code>&lt;!-- docs-drift-ignore-next-line --&gt;</code> on the line before it. In MDX use <code>{/* docs-drift-ignore-next-line */}</code>. Inside a code block, add <code># docs-drift-ignore-line</code> as a comment on the same line.</td></tr>
     <tr><td>A private package is reported as <code>package-not-found</code></td><td>It's not public on npm, so npm can't see it. Add it to <code>ignorePackages</code>.</td></tr>
     <tr><td>A web link (<code>https://...</code>) that's broken isn't reported</td><td>That's by design. Websites go up and down, so checking them would cause false alarms. docs-drift only checks links between your own doc files.</td></tr>
   </table>

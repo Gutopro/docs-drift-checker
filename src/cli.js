@@ -10,6 +10,7 @@ import { checkPackages } from './checks/packages.js';
 import { checkLinks } from './checks/links.js';
 import { checkCompact } from './checks/compact.js';
 import { checkSamples } from './checks/samples.js';
+import { dropIgnored } from './ignore.js';
 import { readFileSync } from 'node:fs';
 import { SEVERITY_RANK, formatText, formatAnnotations, formatSummary, writeStepSummary } from './report.js';
 
@@ -75,6 +76,11 @@ async function main() {
     stats[name] = result.stats;
     for (const note of result.notes) console.error(`[${name}] ${note}`);
   }
+  const kept = dropIgnored(findings, docs);
+  const ignored = findings.length - kept.length;
+  findings.length = 0;
+  findings.push(...kept);
+  if (ignored) console.error(`docs-drift: ${ignored} finding(s) hidden by docs-drift-ignore comments`);
 
   if (format === 'json') {
     console.log(JSON.stringify({ stats, findings }, null, 2));

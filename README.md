@@ -141,6 +141,19 @@ def broken(:   # this is the mistake the page is explaining
 
 Change the list with `ignoreMarkers` in the config.
 
+### Mark a finding as intentional
+
+Sometimes old is on purpose: a version pinned for compatibility, say. Put a comment on the line before:
+
+```md
+<!-- docs-drift-ignore-next-line -->
+npm install mppx@0.6.31
+```
+
+In MDX, where HTML comments aren't allowed, use `{/* docs-drift-ignore-next-line */}`. Inside a code block, put `docs-drift-ignore-line` in a comment on the same line: `npm install mppx@0.6.31  # docs-drift-ignore-line`. The run prints how many findings were hidden this way.
+
+You don't need this for most mentions of old packages: see "Old packages: warning or info?" below.
+
 ### Tell it that a package moved
 
 When a project moves to a new npm name but keeps publishing the old one, npm can't tell you which is canonical. Write it down:
@@ -233,10 +246,20 @@ Every key is optional. Command-line flags override the file.
 | `eslint-rule` | info | not a package: `@scope/eslint-plugin` exists, so it's an ESLint rule name like `@typescript-eslint/no-shadow` |
 | `scope-not-on-npm` | info | the package's scope has no packages on npm at all, so it's probably a path alias (`@site/src/...`) or a private package. Only for scopes matched by `"*"`; in a scope you list, it's `package-not-found`. |
 | `version-not-found` | error | pinned version was never published (or was unpublished) |
-| `package-deprecated` | warning | the package's latest release is deprecated (message included) |
+| `package-deprecated` | warning / info | the package's latest release is deprecated (message included) |
 | `package-renamed` | warning | matches a `renames` rule |
-| `version-deprecated` | warning | the pinned version is deprecated |
-| `version-behind` | warning / info | pin is behind latest: warning if by a breaking release, otherwise info |
+| `version-deprecated` | warning / info | the pinned version is deprecated |
+| `version-behind` | warning / info | pin is behind latest by a breaking release; info if not breaking |
+
+#### Old packages: warning or info?
+
+A deprecated or outdated package is a problem when the docs tell readers to **install or import** it. It isn't when the docs are **talking about** it. So `package-deprecated`, `version-deprecated` and `version-behind` are warnings only in code blocks and install commands, and become info, with the reason in the message, when:
+
+- the page is about migrating or upgrading (its path contains `migrat`, `upgrad`, `changelog` or `release-notes`);
+- the line already discusses the change (it says "deprecated", "legacy", "migrate", "replace", "renamed", "superseded", "no longer", or removes the package with `npm uninstall`);
+- the package is only named in a sentence, not installed or imported.
+
+Run with `-v` to see them.
 | `broken-relative-link` | error | relative `.md`/`.mdx` link target doesn't exist |
 | `link-to-ignored-file` | info | the target doesn't exist, but git ignores it, so it's probably generated when the site builds |
 | `sample-failed` | error | a code sample fails its checker; the checker's message is included |
@@ -255,6 +278,7 @@ Every key is optional. Command-line flags override the file.
 - **Only report what can be verified.** Every finding comes from an authority (npm, the filesystem, a real checker). The tool never guesses. A docs linter that raises false alarms gets switched off within a week.
 - **A missing package in an unknown scope is asked about, not assumed.** Path aliases like `@site/src` look exactly like packages. Rather than keep a list of aliases, docs-drift asks npm whether the scope exists at all.
 - **Before calling a package missing, ask who else could explain it.** npm's search (is the scope real?), JSR (is it published there?), and npm again (is `@scope/eslint-plugin` real, making this a rule name?). For links, git (is the missing file ignored because the build generates it?).
+- **Old packages warn where readers copy them.** Telling readers to install a deprecated package is a problem; explaining that it's deprecated is good documentation. On real docs this cut warnings from 55 to 19 while keeping every real problem.
 - **Only a full `x.y.z` is a pin.** `@11` and `@0.7.x` are ranges, so they can't be "not found".
 - **Unscoped names need context.** `@scope/name` can't be mistaken for anything else, so it's found anywhere. `react` could be a word, so it's trusted only inside install commands.
 - **Route links are out of scope.** `/docs/foo` style links depend on the site generator's routing, which already checks them. File links can be checked exactly, so we check those.
