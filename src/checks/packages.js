@@ -33,8 +33,9 @@ function buildPatterns(scopes) {
     ? ANY_SCOPE
     : scopes.map((s) => s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|');
   return {
-    // (scope)/(name) optionally followed by @(version)
-    inline: new RegExp(`(?<![\\w/])(${scopeAlt})/([a-z0-9][a-z0-9._-]*)(?:@(\\d[0-9A-Za-z.+-]*))?`, 'g'),
+    // (scope)/(name) optionally followed by @(version). Only a full x.y.z counts as a
+    // pin: "@11" or "@0.7.x" mean "any 11.*" / "any 0.7.*", which can't be "not found".
+    inline: new RegExp(`(?<![\\w/])(${scopeAlt})/([a-z0-9][a-z0-9._-]*)(?:@(\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.+-]*)?)(?!\\w|\\.\\w))?`, 'g'),
     // "scope/name": "range"   (package.json dependency lines)
     manifest: new RegExp(`"(${scopeAlt})/([a-z0-9][a-z0-9._-]*)"\\s*:\\s*"([^"]+)"`, 'g'),
   };
@@ -133,9 +134,47 @@ export async function fetchPackageInfo(name, fetchImpl = fetch) {
  */
 export async function scopeHasPackages(scope, fetchImpl = fetch) {
   const url = `${REGISTRY}/-/v1/search?text=scope:${encodeURIComponent(scope.slice(1))}&size=1`;
-  const res = await fetchImpl(url);
+  let res = await fetchImpl(url);
+  // npm's search is rate-limited (HTTP 429, "too many requests"). Wait and retry
+  // a couple of times, longer each time, before giving up.
+  for (let wait = 1000; res.status === 429 && wait <= 4000; wait *= 2) {
+    await new Promise((done) => setTimeout(done, wait));
+    res = await fetchImpl(url);
+  }
   if (!res.ok) throw new Error(`npm search returned HTTP ${res.status} for ${scope}`);
   return (await res.json()).total > 0;
+}
+
+/** Is `name` published on JSR (jsr.io), the other JavaScript registry? Scoped names only. */
+export async function existsOnJsr(name, fetchImpl = fetch) {
+  const res = await fetchImpl(`https://jsr.io/${name}/meta.json`);
+  if (res.status === 404) return false;
+  if (!res.ok) throw new Error(`jsr.io returned HTTP ${res.status} for ${name}`);
+  return true;
+}
+
+/**
+ * A missing package can still be a correct reference. Ask the authorities that could
+ * explain it, and return a finding to report instead of "not found", or null.
+ *   - the scope has no npm packages at all  -> a path alias ("@site/src") or private
+ *   - it's on JSR                           -> the docs may install it from there
+ *   - "@scope/eslint-plugin" exists          -> it's an ESLint rule name, not a package
+ */
+export async function explainMissing(name, { scopeListed = false, cache = new Map() } = {}, fetchImpl = fetch) {
+  const scope = name.split('/')[0];
+  // Ask about each scope once per run, however many missing names share it. The
+  // cache holds the *promise*, so names checked at the same moment share one request.
+  const ask = (key, question) => cache.get(key) ?? cache.set(key, question()).get(key);
+  if (!scopeListed && !(await ask(`scope:${scope}`, () => scopeHasPackages(scope, fetchImpl)))) {
+    return { rule: 'scope-not-on-npm', message: `${scope} has no packages on npm, so ${name} looks like a path alias or a private package (add it to ignorePackages to hide this)` };
+  }
+  if (await existsOnJsr(name, fetchImpl)) {
+    return { rule: 'package-on-jsr', message: `${name} isn't on npm, but it is published on JSR (jsr.io): make sure the docs install it from there` };
+  }
+  if ((await ask(`eslint:${scope}`, () => fetchPackageInfo(`${scope}/eslint-plugin`, fetchImpl))).exists) {
+    return { rule: 'eslint-rule', message: `${name} isn't a package; ${scope}/eslint-plugin exists, so it's probably an ESLint rule name` };
+  }
+  return null;
 }
 
 /** Run `worker` over `items` with at most `limit` running at once (be polite to npm). */
@@ -171,9 +210,9 @@ export function applyRename(name, renames = {}) {
 
 /**
  * Turn refs + registry info into findings. Pure function: easy to unit-test.
- * `notOnNpm` holds scopes with no public packages (see scopeHasPackages).
+ * `explained` maps missing package names to a finding that explains them (see explainMissing).
  */
-export function evaluateRefs(refs, infoByName, renames = {}, notOnNpm = new Set()) {
+export function evaluateRefs(refs, infoByName, renames = {}, explained = new Map()) {
   const findings = [];
   const add = (ref, severity, rule, message) =>
     findings.push({ check: 'packages', rule, severity, file: ref.file, line: ref.line, package: ref.name, message });
@@ -187,9 +226,9 @@ export function evaluateRefs(refs, infoByName, renames = {}, notOnNpm = new Set(
     const info = infoByName.get(ref.name);
     if (!info) continue; // lookup failed: reported separately as a check error
 
-    const scope = ref.name.startsWith('@') ? ref.name.split('/')[0] : null;
-    if (!info.exists && notOnNpm.has(scope)) {
-      add(ref, 'info', 'scope-not-on-npm', `${scope} has no packages on npm, so ${ref.name} looks like a path alias or a private package (add it to ignorePackages to hide this)`);
+    const why = !info.exists && explained.get(ref.name);
+    if (why) {
+      add(ref, 'info', why.rule, why.message);
       continue;
     }
     if (!info.exists) {
@@ -246,23 +285,21 @@ export async function checkPackages(docs, config, { fetchImpl = fetch } = {}) {
     }
   });
 
-  // A missing package in a scope you listed is a real error. In a scope matched only
-  // by "*", first ask whether that scope exists on npm at all, so path aliases like
-  // "@site/src" aren't reported as missing packages.
+  // Before reporting a scoped package as missing, ask whether something else explains
+  // it (see explainMissing). In a scope you listed yourself, an empty scope is never
+  // an excuse: that's your own package, so a typo there stays an error.
   const listed = new Set(config.packageScopes ?? ['*']);
-  const unlistedScopes = [...new Set(
-    names.filter((n) => n.startsWith('@') && infoByName.get(n)?.exists === false)
-      .map((n) => n.split('/')[0])
-      .filter((s) => !listed.has(s)),
-  )];
-  const notOnNpm = new Set();
-  await mapLimit(unlistedScopes, 4, async (scope) => {
+  const missing = names.filter((n) => n.startsWith('@') && infoByName.get(n)?.exists === false);
+  const explained = new Map();
+  const cache = new Map();
+  await mapLimit(missing, 4, async (name) => {
     try {
-      if (!(await scopeHasPackages(scope, fetchImpl))) notOnNpm.add(scope);
+      const why = await explainMissing(name, { scopeListed: listed.has(name.split('/')[0]), cache }, fetchImpl);
+      if (why) explained.set(name, why);
     } catch (err) {
-      problems.push(`could not look up scope ${scope}: ${err.message}`); // fall back to reporting errors
+      problems.push(`could not double-check ${name}: ${err.message}`); // fall back to reporting it as missing
     }
   });
 
-  return { findings: evaluateRefs(refs, infoByName, config.renames, notOnNpm), notes: problems, stats: { references: refs.length, packages: names.length } };
+  return { findings: evaluateRefs(refs, infoByName, config.renames, explained), notes: problems, stats: { references: refs.length, packages: names.length } };
 }

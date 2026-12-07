@@ -102,6 +102,27 @@ test('a scope you list yourself is trusted: a missing package there stays an err
   assert.equal(findings[0].rule, 'package-not-found');
 });
 
+test('only a full x.y.z is a pinned version: "@11" and "@0.7.x" are ranges', () => {
+  const doc = { file: 'x.md', ...parseMarkdown('Use @acme/a@11, @acme/b@0.7.x, @acme/c@1.2.3. And @acme/d@2.0.0-rc.1') };
+  assert.deepEqual(extractPackageRefs([doc], ['@acme']).map((r) => `${r.name}@${r.version}`),
+    ['@acme/a@null', '@acme/b@null', '@acme/c@1.2.3', '@acme/d@2.0.0-rc.1']);
+});
+
+test('a missing package on JSR, or an ESLint rule name, is info, not "not found"', async () => {
+  const fetchImpl = async (url) => {
+    const ok = url.includes('/-/v1/search') || url === 'https://jsr.io/@acme/on-jsr/meta.json'
+      || url.endsWith('/@acme%2feslint-plugin');
+    const body = url.includes('/-/v1/search') ? { total: 5 } : { 'dist-tags': { latest: '1.0.0' }, versions: { '1.0.0': {} } };
+    return { ok, status: ok ? 200 : 404, json: async () => body };
+  };
+  const doc = { file: 'x.md', ...parseMarkdown('npx jsr add @acme/on-jsr, rule "@acme/no-shadow"') };
+  const { findings } = await checkPackages([doc], { packageScopes: ['*'] }, { fetchImpl });
+  assert.deepEqual(findings.map((f) => `${f.severity}:${f.rule}:${f.package}`), [
+    'info:package-on-jsr:@acme/on-jsr',
+    'info:eslint-rule:@acme/no-shadow',
+  ]);
+});
+
 test('applyRename picks the longest matching prefix', () => {
   const renames = { '@a/': '@b/', '@a/sdk-': '@c/sdk-' };
   assert.equal(applyRename('@a/sdk-core', renames), '@c/sdk-core');

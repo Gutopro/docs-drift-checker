@@ -11,6 +11,7 @@
 // can check with certainty and leave the rest to the tool that owns it.
 
 import { access } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
 import path from 'node:path';
 
 // [text](target "optional title"). The text part allows one level of nested brackets.
@@ -21,6 +22,21 @@ const LINK = /\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)
 const INLINE_CODE = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g;
 
 const exists = (p) => access(p).then(() => true, () => false);
+
+/**
+ * Does git ignore this path? Docs sites often generate pages at build time (an API
+ * reference built from a spec, say) and list them in .gitignore. A link to one is
+ * correct on the live site even though the file isn't in the repository yet.
+ * `git check-ignore` exits 0 if ignored, 1 if not, 128 if this isn't a git repo.
+ */
+export async function isGitIgnored(file) {
+  // git must run inside the repository, so start from the nearest folder that exists.
+  let cwd = path.dirname(file);
+  while (!(await exists(cwd)) && path.dirname(cwd) !== cwd) cwd = path.dirname(cwd);
+  return new Promise((resolve) => {
+    execFile('git', ['check-ignore', '-q', path.relative(cwd, file)], { cwd }, (err) => resolve(!err));
+  });
+}
 
 export function extractLinks(doc) {
   const links = [];
@@ -52,6 +68,17 @@ export async function checkLinks(docs) {
       checked++;
       const resolved = path.resolve(path.dirname(doc.file), link.filePart);
       if (!(await exists(resolved))) {
+        if (await isGitIgnored(resolved)) {
+          findings.push({
+            check: 'links',
+            rule: 'link-to-ignored-file',
+            severity: 'info',
+            file: doc.file,
+            line: link.line,
+            message: `link target "${link.target}" doesn't exist, but git ignores that path, so it's probably generated when the site is built`,
+          });
+          continue;
+        }
         findings.push({
           check: 'links',
           rule: 'broken-relative-link',

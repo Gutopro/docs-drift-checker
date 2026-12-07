@@ -216,6 +216,8 @@ Every key is optional. Command-line flags override the file.
 | Rule | Severity | Meaning |
 |---|---|---|
 | `package-not-found` | error | no such package on npm |
+| `package-on-jsr` | info | not on npm, but published on [JSR](https://jsr.io): check the docs install it from there |
+| `eslint-rule` | info | not a package: `@scope/eslint-plugin` exists, so it's an ESLint rule name like `@typescript-eslint/no-shadow` |
 | `scope-not-on-npm` | info | the package's scope has no packages on npm at all, so it's probably a path alias (`@site/src/...`) or a private package. Only for scopes matched by `"*"`; in a scope you list, it's `package-not-found`. |
 | `version-not-found` | error | pinned version was never published (or was unpublished) |
 | `package-deprecated` | warning | the package's latest release is deprecated (message included) |
@@ -223,6 +225,7 @@ Every key is optional. Command-line flags override the file.
 | `version-deprecated` | warning | the pinned version is deprecated |
 | `version-behind` | warning / info | pin is behind latest: warning if by a breaking release, otherwise info |
 | `broken-relative-link` | error | relative `.md`/`.mdx` link target doesn't exist |
+| `link-to-ignored-file` | info | the target doesn't exist, but git ignores it, so it's probably generated when the site builds |
 | `sample-failed` | error | a code sample fails its checker; the checker's message is included |
 | `compile-failed` | error | a complete Compact sample doesn't compile |
 | `compile-skipped` | info | a Compact sample imports files that aren't in the docs |
@@ -238,6 +241,8 @@ Every key is optional. Command-line flags override the file.
 
 - **Only report what can be verified.** Every finding comes from an authority (npm, the filesystem, a real checker). The tool never guesses. A docs linter that raises false alarms gets switched off within a week.
 - **A missing package in an unknown scope is asked about, not assumed.** Path aliases like `@site/src` look exactly like packages. Rather than keep a list of aliases, docs-drift asks npm whether the scope exists at all.
+- **Before calling a package missing, ask who else could explain it.** npm's search (is the scope real?), JSR (is it published there?), and npm again (is `@scope/eslint-plugin` real, making this a rule name?). For links, git (is the missing file ignored because the build generates it?).
+- **Only a full `x.y.z` is a pin.** `@11` and `@0.7.x` are ranges, so they can't be "not found".
 - **Unscoped names need context.** `@scope/name` can't be mistaken for anything else, so it's found anywhere. `react` could be a word, so it's trusted only inside install commands.
 - **Route links are out of scope.** `/docs/foo` style links depend on the site generator's routing, which already checks them. File links can be checked exactly, so we check those.
 - **Samples are checked by their own tools.** docs-drift doesn't know Python or Compact. It asks `python3` or `compact`, and reports what they say.

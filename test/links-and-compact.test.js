@@ -36,3 +36,18 @@ test('GitHub annotations escape newlines and skip info findings', () => {
   ]);
   assert.equal(text, '::error file=a.md,line=3,title=docs-drift r::two%0Alines 100%25');
 });
+
+test('links to files git ignores (generated at build time) are info, not errors', async () => {
+  const { mkdtemp, writeFile, mkdir } = await import('node:fs/promises');
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const repo = await mkdtemp(path.join(os.tmpdir(), 'docs-drift-git-'));
+  execFileSync('git', ['init', '-q'], { cwd: repo });
+  await writeFile(path.join(repo, '.gitignore'), 'docs/api/*.mdx\n');
+  await mkdir(path.join(repo, 'docs'));
+  const page = path.join(repo, 'docs', 'index.md');
+  await writeFile(page, 'See [the API](./api/generated.mdx) and [a typo](./gone.md).\n');
+  const { findings } = await checkLinks(await loadDocs([page]));
+  assert.deepEqual(findings.map((f) => `${f.severity}:${f.rule}`), ['info:link-to-ignored-file', 'error:broken-relative-link']);
+});
