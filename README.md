@@ -15,6 +15,19 @@ It has zero dependencies. It needs Node 20 or later, and nothing else.
 
 **New to this?** Read the [beginner's manual (PDF)](manual/docs-drift-manual.pdf): what to type, what you'll see, and what it means, step by step.
 
+## Tested on real docs
+
+Every finding below was checked by hand, then reported to the project's maintainers.
+
+| Project | Found | Reported |
+|---|---|---|
+| [Midnight docs](https://github.com/midnightntwrk/midnight-docs) | links broken when pages are copied in from the Compact repo; the site's own link check only re-checks changed files | [midnight-docs#1753](https://github.com/midnightntwrk/midnight-docs/pull/1753) |
+| [Stellar docs](https://github.com/stellar/stellar-docs) | the wallet guide teaches `@stellar/typescript-wallet-sdk`, deprecated on npm three days before the scan | [stellar-docs#3272](https://github.com/stellar/stellar-docs/issues/3272) |
+| [MetaMask docs](https://github.com/MetaMask/metamask-docs) | the React Native guide's default installs `react-native-quick-crypto` 0.7.x, deprecated two days before the scan over a high-severity security advisory | [metamask-docs#3091](https://github.com/MetaMask/metamask-docs/issues/3091) |
+| MetaMask docs | the Sui and Dynamic guides install deprecated packages | [metamask-docs#3092](https://github.com/MetaMask/metamask-docs/issues/3092) |
+
+The trial also improved the tool. The first scans of Stellar and MetaMask raised 102 errors, all false positives: version ranges read as exact versions, packages published on JSR, ESLint rule names, and pages generated at build time. Version 0.2.1 checks each of those with the authority that knows (jsr.io, npm, git), and both sites now scan with 0 false errors. [NEAR's docs](https://github.com/near/docs) scanned clean.
+
 ---
 
 ## Tutorial: your first scan (1 minute)
