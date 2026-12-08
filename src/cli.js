@@ -10,13 +10,14 @@ import { checkPackages } from './checks/packages.js';
 import { checkLinks } from './checks/links.js';
 import { checkCompact } from './checks/compact.js';
 import { checkSamples } from './checks/samples.js';
+import { checkRuntimes } from './checks/runtimes.js';
 import { dropIgnored } from './ignore.js';
 import { readFileSync } from 'node:fs';
 import { SEVERITY_RANK, formatText, formatAnnotations, formatSummary, writeStepSummary } from './report.js';
 
 // A registry of checks: adding a new check means writing one function with the
 // signature (docs, config) => { findings, notes, stats } and adding it here.
-const CHECKS = { packages: checkPackages, links: checkLinks, samples: checkSamples, compact: checkCompact };
+const CHECKS = { packages: checkPackages, links: checkLinks, samples: checkSamples, compact: checkCompact, runtimes: checkRuntimes };
 
 const HELP = `Usage: docs-drift [paths...] [options]
 

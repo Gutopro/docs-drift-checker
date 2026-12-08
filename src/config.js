@@ -14,7 +14,7 @@ export const DEFAULTS = {
   installCommands: true, // also check unscoped names in `npm install x`, `yarn add x`, etc.
   ignorePackages: [],
   renames: {}, // { "@old-scope/prefix-": "@new-scope/prefix-" }
-  checks: ['packages', 'links'], // "compact" is opt-in: it needs the compiler installed
+  checks: ['packages', 'links', 'runtimes'], // "compact" is opt-in: it needs the compiler installed
   compactCommand: 'compact compile',
   samples: [], // the "samples" check: [{ lang, command, ext, requires }]: see README
   ignoreMarkers: ['docs-drift-ignore', 'nocompile'], // fence words that skip a sample

@@ -101,7 +101,7 @@
 <!-- ============ COVER ============ -->
 <section class="cover">
   <div class="band">
-    <p class="kicker">User Manual · Version 0.3.0</p>
+    <p class="kicker">User Manual · Version 0.4.0</p>
     <h1>docs-drift</h1>
     <p class="sub">Catch documentation drift before your readers do.</p>
   </div>
@@ -287,7 +287,7 @@ Scanned 3 files. 0 errors, 0 warnings.</pre>
     <tr><td><span class="sym w">⚠</span> <code>version-behind</code></td><td>A newer version exists, and it's a big ("breaking") change, so the docs may no longer work.</td><td>Update the docs and try the steps with the new version. As <span class="sym i">ℹ</span> info, the newer version is a small change.</td></tr>
     <tr><td><span class="sym w">⚠</span> <code>package-renamed</code></td><td>You told docs-drift this package moved (the <code>renames</code> setting).</td><td>Use the new name shown in the message.</td></tr>
     <tr><td><span class="sym i">ℹ</span> <code>scope-not-on-npm</code></td><td>Nothing at all on npm starts with this <code>@name/</code>, so it's probably a shortcut inside your project (like Docusaurus's <code>@site/src</code>), not a package.</td><td>Usually nothing. To hide it, add it to <code>ignorePackages</code>.</td></tr>
-    <tr><td><span class="sym e">✖</span> <code>broken-relative-link</code></td><td>A link points to a doc file that doesn't exist.</td><td>Fix the path, or the file name. If the page moved, link to its new place.</td></tr>
+    <tr><td><span class="sym e">✖</span> <code>broken-relative-link</code></td><td>A link points to a file that doesn't exist. In a git project, the message also says what happened to it: moved, deleted (with the reason), or never there.</td><td>If it says "Link to … instead", use that. If the page was deleted, remove the link, or link to what replaced it.</td></tr>
     <tr><td><span class="sym e">✖</span> <code>sample-failed</code></td><td>A code example isn't valid code. The language's own error message is included.</td><td>Fix the example. If it's meant to be wrong, mark it <code>nocompile</code> (Chapter 6).</td></tr>
     <tr><td><span class="sym e">✖</span> <code>compile-failed</code></td><td>A Compact contract doesn't compile (Midnight only).</td><td>See Chapter 8.</td></tr>
     <tr><td><span class="sym i">ℹ</span> <code>compile-skipped</code></td><td>A Compact example uses another file that isn't in the docs, so it can't be checked alone.</td><td>Nothing to fix.</td></tr>

@@ -7,7 +7,7 @@ Docs rot quietly. A package gets renamed or deprecated, a page moves, a compiler
 | Check | Catches | Source of truth |
 |---|---|---|
 | `packages` | npm packages that don't exist or are deprecated; version pins that were never published, are deprecated, or are behind by a breaking release | the npm registry (live) |
-| `links` | relative links to `.md`/`.mdx` files that don't exist | the filesystem |
+| `links` | relative links to files that don't exist, explaining from git history whether each target was moved (with the fixed link), deleted (and why), or never existed | the filesystem and git |
 | `samples` | code samples that no longer parse or compile, in any language with a command-line checker | the real checker (`node --check`, `python3 -m py_compile`, …) |
 | `compact` | complete [Compact](https://docs.midnight.network) contracts that no longer compile (for Midnight docs) | the real Compact compiler |
 
@@ -25,6 +25,8 @@ Every finding below was checked by hand, then reported to the project's maintain
 | [Stellar docs](https://github.com/stellar/stellar-docs) | the wallet guide teaches `@stellar/typescript-wallet-sdk`, deprecated on npm three days before the scan | [stellar-docs#3272](https://github.com/stellar/stellar-docs/issues/3272) |
 | [MetaMask docs](https://github.com/MetaMask/metamask-docs) | the React Native guide's default installs `react-native-quick-crypto` 0.7.x, deprecated two days before the scan over a high-severity security advisory | [metamask-docs#3091](https://github.com/MetaMask/metamask-docs/issues/3091) |
 | MetaMask docs | the Sui and Dynamic guides install deprecated packages | [metamask-docs#3092](https://github.com/MetaMask/metamask-docs/issues/3092) |
+
+**docs-drift learns from every case.** Each finding is checked by hand, and whatever had to be investigated manually becomes something the tool does itself. The [casebook](CASES.md) records each case, what the tool got wrong, and what it learned.
 
 The trial also improved the tool. The first scans of Stellar and MetaMask raised 102 errors, all false positives: version ranges read as exact versions, packages published on JSR, ESLint rule names, and pages generated at build time. Version 0.2.1 checks each of those with the authority that knows (jsr.io, npm, git), and both sites now scan with 0 false errors. [NEAR's docs](https://github.com/near/docs) scanned clean.
 
@@ -260,7 +262,7 @@ A deprecated or outdated package is a problem when the docs tell readers to **in
 - the package is only named in a sentence, not installed or imported.
 
 Run with `-v` to see them.
-| `broken-relative-link` | error | relative `.md`/`.mdx` link target doesn't exist |
+| `broken-relative-link` | error | a relative link's target file doesn't exist. In a git repository, the message says what happened: moved (with the corrected link), deleted (with the commit's message), or never existed. If the linking page itself moved, it says what the link meant from the old folder. |
 | `link-to-ignored-file` | info | the target doesn't exist, but git ignores it, so it's probably generated when the site builds |
 | `sample-failed` | error | a code sample fails its checker; the checker's message is included |
 | `compile-failed` | error | a complete Compact sample doesn't compile |
@@ -270,7 +272,7 @@ Run with `-v` to see them.
 
 - **npm only.** PyPI, crates.io, Go modules and others aren't checked yet.
 - **Unscoped packages only in install commands.** A bare word like `react` in a sentence isn't checked, because ordinary words look the same. `npx` isn't treated as an install command, because it takes a command name, which isn't always the package name (`npx tsc` runs `typescript`).
-- **Relative file links only.** Web URLs, `/site/routes` and `#anchors` aren't checked. Your site generator's build (for example `docusaurus build`) already checks routes.
+- **Relative file links only.** Web URLs, `/site/routes`, links without a file extension or ending in `/` (routes on docs sites), and `#anchors` aren't checked. Your site generator's build (for example `docusaurus build`) already checks routes.
 - **One sample at a time.** A sample that depends on code from another block, or on your project's packages, can't be checked alone: use `requires` or `nocompile` to skip those.
 
 ## Explanation: design choices
@@ -287,7 +289,7 @@ Run with `-v` to see them.
 
 ## Contributing
 
-Issues and pull requests are welcome. A new check is one function with the signature `(docs, config) => { findings, notes, stats }`, registered in `src/cli.js`. Run the tests with `npm test`; they use a fake npm registry, so they run offline.
+Issues and pull requests are welcome. Ran it on real docs? Each verified case, right or wrong, is how the tool improves: see [CASES.md](CASES.md). A new check is one function with the signature `(docs, config) => { findings, notes, stats }`, registered in `src/cli.js`. Run the tests with `npm test`; they use a fake npm registry, so they run offline.
 
 See [LEARN.md](LEARN.md) for a guided walkthrough of the source code.
 
