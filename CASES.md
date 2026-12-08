@@ -11,6 +11,22 @@ Newest first.
 
 ---
 
+## Atum examples: stale Node.js floor (2026-12-08) → `runtimes` check
+
+**Scanned:** [Atum-Labs/examples](https://github.com/Atum-Labs/examples) (9 files), the payment SDK examples that Atum calls its "source of truth" during early access.
+
+**Found by hand, not by the tool:** the existing checks found nothing. Reading the setup sections did: the root README says "**Node.js 22+** is the floor; CI covers 22 and 24" (with a CVE-fixed patch level), while `AGENTS.md`, `docs/settlement-proof.md` and all five app READMEs still say "Node.js 20+". CI (`.github/workflows/ci.yml`) only tests 22 and 24, and no `package.json` has an `engines` field, so nothing stops a reader on Node 20. The SDK quickstart on docs.atum.xyz also says 20+ (outside the repo, so the tool can't see it).
+
+**Learned:**
+- New `runtimes` check: read "Node.js 20+", "Node 18 or later", "Node.js >= 16" claims from prose and compare them with the CI matrix and `engines.node`. Also flag docs that disagree with each other. `.nvmrc` is ignored (it pins a *preferred* version, not a minimum), and CI counts as its lowest version across all workflows (a release job on 22 doesn't overrule a test matrix starting at 18).
+- **The first version was wrong 53 times** on the earlier trial repos: 39 warnings on Midnight, 14 on MetaMask, 2 on Stellar. On a docs *site*, CI and `engines` describe building the website (MetaMask builds on Node 24), while the pages describe the product (its React Native SDK needs 22.11+). Now, when the repo is a docs site (`docusaurus.config.*`, `docs.json`, `mint.json`, `mkdocs.yml`…), only its own README/CONTRIBUTING/AGENTS files are compared. Result: 0 warnings on Midnight, MetaMask and Stellar; still 7 on Atum, 1 on AnchorKit (CONTRIBUTING says v18+, CI tests only 20), 2 on NEAR's README (20.17+, its script workflow runs 22).
+- The message says "nothing tests or allows Node below N", not "the floor is N": a doc claiming 20+ may still work on 20. What's certain is that nobody checks.
+
+**Tests:** `test/runtimes.test.js` replays the Atum layout and the docs-site case.
+**Reported:** [Atum-Labs/examples#49](https://github.com/Atum-Labs/examples/issues/49).
+
+---
+
 ## AnchorKit (2026-12-08) → v0.4.0
 
 **Scanned:** a stale fork (65 files) and the original, Haroldwonder/AnchorKit (80 files).

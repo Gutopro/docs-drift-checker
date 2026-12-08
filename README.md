@@ -201,7 +201,7 @@ Or add `"docs:drift": "docs-drift docs"` to your `package.json` scripts.
 ```text
 docs-drift [paths...] [options]
 
-  -c, --check <list>     packages, links, samples, compact (comma-separated)
+  -c, --check <list>     packages, links, runtimes, samples, compact (comma-separated)
       --config <file>    config file (default: .docs-drift.json)
       --format <fmt>     text | json | github   (github is the default inside Actions)
       --fail-on <level>  error | warning | info | none   (default: error)
@@ -229,7 +229,7 @@ Every key is optional. Command-line flags override the file.
 |---|---|---|
 | `include` | `["."]` | folders/files to scan (CLI paths override this) |
 | `exclude` | `node_modules`, `.git`, `build`, `.docusaurus` | names (`_*`) or path suffixes (`docs/relnotes`) to skip |
-| `checks` | `["packages", "links"]` | `samples` and `compact` are opt-in |
+| `checks` | `["packages", "links", "runtimes"]` | `samples` and `compact` are opt-in |
 | `packageScopes` | `["*"]` | npm scopes to check; `"*"` means every scope |
 | `installCommands` | `true` | also check unscoped names in `npm install`, `pnpm add`, `yarn add`, `bun add` |
 | `renames` | `{}` | `{ "old prefix": "new prefix" }` |
@@ -264,6 +264,8 @@ A deprecated or outdated package is a problem when the docs tell readers to **in
 Run with `-v` to see them.
 | `broken-relative-link` | error | a relative link's target file doesn't exist. In a git repository, the message says what happened: moved (with the corrected link), deleted (with the commit's message), or never existed. If the linking page itself moved, it says what the link meant from the old folder. |
 | `link-to-ignored-file` | info | the target doesn't exist, but git ignores it, so it's probably generated when the site builds |
+| `runtime-below-tested` | warning | the docs promise an older Node.js ("Node.js 20+") than the project's CI tests or `package.json` `engines` allows. On a docs site (Docusaurus, Mintlify, MkDocs…) only the repo's own README/CONTRIBUTING/AGENTS files are compared, because CI there builds the website, not the product the pages describe. |
+| `runtime-inconsistent` | warning | two docs disagree about the minimum Node.js version |
 | `sample-failed` | error | a code sample fails its checker; the checker's message is included |
 | `compile-failed` | error | a complete Compact sample doesn't compile |
 | `compile-skipped` | info | a Compact sample imports files that aren't in the docs |
@@ -285,6 +287,7 @@ Run with `-v` to see them.
 - **Unscoped names need context.** `@scope/name` can't be mistaken for anything else, so it's found anywhere. `react` could be a word, so it's trusted only inside install commands.
 - **Route links are out of scope.** `/docs/foo` style links depend on the site generator's routing, which already checks them. File links can be checked exactly, so we check those.
 - **Samples are checked by their own tools.** docs-drift doesn't know Python or Compact. It asks `python3` or `compact`, and reports what they say.
+- **A version claim is compared with what actually runs it.** "Node.js 20+" in a README is a promise; the CI matrix and `engines` are what the project really tests. `.nvmrc` is ignored, because it pins the version developers *prefer*, not the minimum.
 - **Project decisions live in config, not code.** Which folders are historical, which package name is canonical, and which samples are fragments are all choices a project makes, so they're written in `.docs-drift.json`.
 
 ## Contributing

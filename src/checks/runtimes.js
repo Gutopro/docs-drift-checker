@@ -169,7 +169,7 @@ export async function checkRuntimes(docs, config) {
         severity: 'warning',
         file: c.file,
         line: c.line,
-        message: `Docs say "${c.text}", but the project's floor is Node ${floor}: ${why}`,
+        message: `Docs say "${c.text}", but nothing tests or allows Node below ${floor}: ${why}`,
       });
     }
   }

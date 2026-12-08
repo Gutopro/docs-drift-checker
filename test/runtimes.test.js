@@ -63,7 +63,7 @@ test('runtimes: Atum case — docs promising Node 20 when CI starts at 22', asyn
   assert.equal(findings[0].rule, 'runtime-below-tested');
   assert.equal(findings[0].severity, 'warning');
   assert.match(findings[0].file, /app/);
-  assert.match(findings[0].message, /floor is Node 22: CI tests Node 22, 24/);
+  assert.match(findings[0].message, /nothing tests or allows Node below 22: CI tests Node 22, 24/);
 });
 
 test('runtimes: with no CI or engines, docs that disagree are still flagged', async () => {
