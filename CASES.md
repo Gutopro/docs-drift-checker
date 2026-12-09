@@ -89,6 +89,6 @@ A first fix asked npm's search once per package and got rate-limited, so lookups
 
 ## Midnight docs (2026-12-03) → v0.1.0
 
-**Found:** links broken when pages are copied in from the Compact repository into a different folder layout. The site's own link check only re-checks changed files, so links broken by a moved *target* were never caught. Reported as [midnight-docs#1753](https://github.com/midnightntwrk/midnight-docs/pull/1753).
+**Found:** links broken when pages are copied in from the Compact repository into a different folder layout. The site's own link check only re-checks changed files, so links broken by a moved *target* were never caught. Fixed in [midnight-docs#1753](https://github.com/midnightntwrk/midnight-docs/pull/1753): a redirect from `/ledger-adt.mdx` to `/compact/reference/ledger-adt`, merged on 2026-12-08 and checked working on the live site on 2026-12-09.
 
 **Learned:** check every file on every run, not only the files a change touched. Also, fix the cause where it lives: the first fix edited pages that the next sync would overwrite, and the maintainer pointed to a redirect instead.
